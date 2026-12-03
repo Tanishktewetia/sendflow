@@ -4,336 +4,288 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SendFlow - Dashboard</title>
+    <meta name="theme-color" content="#08090a">
     <link rel="icon" type="image/x-icon" href="../public/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="../public/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="../public/favicon-16x16.png">
     <link rel="apple-touch-icon" href="../public/apple-touch-icon.png">
     <link rel="manifest" href="../public/site.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.4.0/dist/driver.css" integrity="sha384-eyrYgcjChmzD338JTHFZssgJHOqqOZbajet8yZpCw8ESroLDi28BarMEKCImNGHC" crossorigin="anonymous">
+    <link rel="stylesheet" href="css/styles.css?v=20261203k">
+    <link rel="stylesheet" href="css/app.css?v=20261203k">
 </head>
 <body class="app-page">
-    <!-- Mobile Sidebar Toggle -->
-    <div class="mobile-menu-toggle" id="mobileMenuToggle">
-        <span class="toggle-arrow">></span>
-    </div>
 
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar" id="sidebar">
+    <!-- ================= Sidebar ================= -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary">
         <div class="sidebar-header">
-            <a href="app.html" class="logo-link"><img src="../public/logo.png" alt="SendFlow Logo" class="sidebar-logo"></a>
+            <a href="app.html" class="logo-link brand">
+                <img src="../public/android-chrome-192x192.png" alt="" class="brand-mark sidebar-logo" width="28" height="28">
+                <span class="brand-name">SendFlow</span>
+            </a>
         </div>
 
         <nav class="sidebar-nav">
+            <p class="nav-label">Workspace</p>
             <a href="#" class="nav-item active" data-section="dashboard">
-                <i class="fas fa-chart-bar"></i>
+                <i class="fas fa-gauge-high" aria-hidden="true"></i>
                 <span>Dashboard</span>
             </a>
             <a href="#" class="nav-item" data-section="compose">
-                <i class="fas fa-pen"></i>
-                <span>Compose Email</span>
+                <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                <span>Compose</span>
             </a>
             <a href="#" class="nav-item" data-section="upload">
-                <i class="fas fa-cloud-upload-alt"></i>
-                <span>Upload CSV</span>
+                <i class="fas fa-users" aria-hidden="true"></i>
+                <span>Recipients</span>
             </a>
             <a href="#" class="nav-item" data-section="logs">
-                <i class="fas fa-history"></i>
+                <i class="fas fa-terminal" aria-hidden="true"></i>
                 <span>Logs</span>
             </a>
         </nav>
 
-        <!-- Profile Section -->
+        <div class="sidebar-help">
+            <p class="nav-label">Flow</p>
+            <ol class="flow-steps">
+                <li><span class="mono">1</span> Add a provider in Settings</li>
+                <li><span class="mono">2</span> Upload a CSV</li>
+                <li><span class="mono">3</span> Compose and press Start</li>
+            </ol>
+        </div>
+
+        <!-- Profile -->
         <div class="sidebar-profile">
-            <button id="profileSidebarBtn" class="profile-sidebar-button">
-                <div class="avatar-container">
-                    <img id="sidebarAvatar" class="sidebar-avatar-image" src="" alt="User Avatar" style="display: none;">
-                    <i id="sidebarAvatarIcon" class="fas fa-user-circle"></i>
-                </div>
-                <span id="userNameDisplay">User</span>
+            <button id="profileSidebarBtn" class="profile-sidebar-button" aria-haspopup="menu">
+                <span class="avatar-container">
+                    <img id="sidebarAvatar" class="sidebar-avatar-image" src="" alt="" style="display: none;">
+                    <i id="sidebarAvatarIcon" class="fas fa-user" aria-hidden="true"></i>
+                </span>
+                <span class="profile-meta">
+                    <span id="userNameDisplay">User</span>
+                    <span class="profile-sub">Account &amp; settings</span>
+                </span>
+                <i class="fas fa-ellipsis profile-more" aria-hidden="true"></i>
             </button>
-            <div class="profile-tooltip" id="profileTooltip">
-                <a href="#" class="profile-option">Profile</a>
-                <a href="#" class="profile-option">Settings</a>
-                <a href="#" class="profile-option" onclick="restartTour(); return false;">
-                    <i class="fas fa-compass" style="margin-right: 0.5rem;"></i>Start Tour
-                </a>
-                <a href="index.html" class="profile-option" onclick="handleLogout()">Logout</a>
+            <div class="profile-tooltip" id="profileTooltip" role="menu">
+                <a href="#" class="profile-option" role="menuitem"><i class="fas fa-user-pen"></i>Profile</a>
+                <a href="#" class="profile-option" role="menuitem"><i class="fas fa-gear"></i>Settings</a>
+                <a href="#" class="profile-option" role="menuitem" onclick="restartTour(); return false;"><i class="fas fa-compass"></i>Start tour</a>
+                <a href="index.html" class="profile-option profile-option-danger" role="menuitem" onclick="handleLogout()"><i class="fas fa-arrow-right-from-bracket"></i>Log out</a>
             </div>
         </div>
     </aside>
 
-    <!-- Profile Modal Overlay -->
+    <!-- ================= Profile modal ================= -->
     <div class="profile-modal-overlay" id="profileModalOverlay"></div>
-
-    <!-- Profile Edit Modal -->
-    <div class="profile-modal" id="profileModal">
+    <div class="profile-modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
         <div class="profile-modal-header">
-            <h2>Edit profile</h2>
-            <button class="profile-modal-close" id="profileModalClose">
-                <i class="fas fa-times"></i>
-            </button>
+            <h2 id="profileModalTitle">Edit profile</h2>
+            <button class="profile-modal-close icon-btn" id="profileModalClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
         </div>
-        
         <div class="profile-modal-content">
-            <!-- Profile Picture -->
             <div class="profile-picture-section">
-                <img id="profileImage" src="https://via.placeholder.com/100" alt="Profile" class="profile-picture">
+                <img id="profileImage" src="../public/android-chrome-192x192.png" alt="Profile picture" class="profile-picture">
                 <input type="file" id="profileImageInput" accept="image/*" style="display: none;">
-                <button id="profileImageUploadBtn" class="profile-image-upload-btn">
-                    <i class="fas fa-camera"></i>
-                </button>
+                <button id="profileImageUploadBtn" class="profile-image-upload-btn" aria-label="Change picture"><i class="fas fa-camera"></i></button>
             </div>
-
-            <!-- Form -->
             <form id="profileEditForm">
-                <!-- Display name -->
                 <div class="form-group">
-                    <label>Display name</label>
-                    <input type="text" id="profileDisplayName" placeholder="Enter your name" />
+                    <label for="profileDisplayName">Display name</label>
+                    <input type="text" id="profileDisplayName" placeholder="Your name" />
                 </div>
-
-                <!-- Email -->
                 <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="profileEmail" placeholder="your@email.com" readonly />
+                    <label for="profileEmail">Email</label>
+                    <input type="email" id="profileEmail" placeholder="you@company.com" readonly />
                 </div>
-
-                <!-- Info text -->
-                <p class="profile-info-text">Keep your profile up to date so others can recognize you easily.</p>
-
-                <!-- Buttons -->
+                <p class="profile-info-text">Your email is used to sign in and can't be changed here.</p>
                 <div class="profile-modal-buttons">
-                    <button type="button" class="btn-cancel" id="profileModalCancel">Cancel</button>
-                    <button type="submit" class="btn-save">Save</button>
+                    <button type="button" class="btn btn-secondary btn-cancel" id="profileModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-save">Save changes</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Settings Modal Overlay -->
+    <!-- ================= Settings modal ================= -->
     <div class="settings-modal-overlay" id="settingsModalOverlay"></div>
-
-    <!-- Settings Modal -->
-    <div class="settings-modal" id="settingsModal">
-        <!-- Left Navigation -->
+    <div class="settings-modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="Settings">
         <div class="settings-nav">
             <div class="settings-nav-header">Settings</div>
             <button class="settings-nav-item active" data-section="email-provider">
-                <i class="fas fa-envelope"></i>
-                <span>Email Provider</span>
+                <i class="fas fa-paper-plane"></i><span>Email providers</span>
             </button>
             <button class="settings-nav-item" data-section="security">
-                <i class="fas fa-lock"></i>
-                <span>Security</span>
+                <i class="fas fa-shield-halved"></i><span>Security</span>
             </button>
             <button class="settings-nav-item" data-section="delete-account">
-                <i class="fas fa-trash"></i>
-                <span>Delete Account</span>
+                <i class="fas fa-triangle-exclamation"></i><span>Danger zone</span>
             </button>
-            <button class="settings-close-btn" id="settingsCloseBtn">
-                <i class="fas fa-times"></i>
+            <button class="settings-close-btn icon-btn" id="settingsCloseBtn" aria-label="Close settings">
+                <i class="fas fa-xmark"></i>
             </button>
         </div>
 
-        <!-- Right Content -->
         <div class="settings-content">
-            <!-- EMAIL PROVIDER SECTION -->
+            <!-- EMAIL PROVIDERS -->
             <div class="settings-section active" id="email-provider-section">
-                <h3>Email Providers</h3>
-                <p class="section-description">Configure your email providers to send campaigns. You must verify credentials before use.</p>
-                
-                <!-- Add Provider Form -->
-                <div class="add-provider-form" id="emailProvidersForm">
-                    <h4>Add Email Provider</h4>
-                    <div class="provider-selector">
-                        <select id="providerType" class="provider-select">
-                            <option value="">Select Provider</option>
-                            <option value="smtp">SMTP</option>
-                            <option value="resend">Resend</option>
-                            <option value="outlook">Outlook/Hotmail</option>
-                            <option value="sendgrid" disabled>SendGrid (Coming Soon)</option>
-                            <option value="mailgun" disabled>Mailgun (Coming Soon)</option>
-                        </select>
-                    </div>
-                    
-                    <!-- SMTP Fields -->
-                    <div id="smtpFields" style="display: none;" class="provider-fields">
-                        <div class="form-group">
-                            <label>Provider Name</label>
-                            <input type="text" id="smtpName" placeholder="e.g., My Gmail Account" />
-                        </div>
-                        <div class="form-group">
-                            <label>Email Address</label>
-                            <input type="email" id="smtpEmail" placeholder="your@gmail.com" />
-                        </div>
-                        <div class="form-group">
-                            <label>App Password</label>
-                            <input type="password" id="smtpPassword" placeholder="Enter Gmail app password" />
-                        </div>
-                        <!-- SMTP Help Info -->
-                        <div class="provider-help-box smtp-help">
-                            <h5>How to get SMTP App Password:</h5>
-                            <ol>
-                                <li>Go to your <strong>Google Account</strong> settings</li>
-                                <li>Enable <strong>2-Step Verification</strong> (if not already enabled)</li>
-                                <li>Go to <strong>"App passwords"</strong> in Security section</li>
-                                <li>Select <strong>Mail</strong> and <strong>Windows Computer</strong> (or your device)</li>
-                                <li>Google will generate a 16-character app password</li>
-                                <li>Copy and paste it above</li>
-                            </ol>
-                            <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px; margin: 12px 0; border-radius: 4px;">
-                                <strong>⚠️ Daily Limit:</strong> Personal Gmail accounts (@gmail.com) allow sending a maximum of <strong>500 emails per day</strong>. For higher volumes, consider using a business email or Google Workspace account.
-                            </div>
-                            <p>📖 <a href="https://support.google.com/accounts/answer/185833" target="_blank">Official Google Documentation</a></p>
-                        </div>
-                    </div>
-                    
-                    <!-- Resend Fields -->
-                    <div id="resendFields" style="display: none;" class="provider-fields">
-                        <div class="form-group">
-                            <label>Provider Name</label>
-                            <input type="text" id="resendName" placeholder="e.g., My Resend Account" />
-                        </div>
-                        <div class="form-group">
-                            <label>Email Address</label>
-                            <input type="email" id="resendEmail" placeholder="your@example.com" />
-                        </div>
-                        <div class="form-group">
-                            <label>API Key</label>
-                            <input type="password" id="resendApiKey" placeholder="Enter Resend API key" />
-                        </div>
-                        <!-- Resend Help Info -->
-                        <div class="provider-help-box resend-help">
-                            <h5>How to get Resend API Key:</h5>
-                            <ol>
-                                <li>Sign up or log in to <strong><a href="https://resend.com" target="_blank">Resend.com</a></strong></li>
-                                <li>Go to <strong>Dashboard → API Keys</strong></li>
-                                <li>Click <strong>"Create API Key"</strong></li>
-                                <li>Give it a name (e.g., "Java Mailer")</li>
-                                <li>Copy the generated key and paste it above</li>
-                                <li>Verify your domain in Resend settings</li>
-                            </ol>
-                            <p>📖 <a href="https://resend.com/docs" target="_blank">Resend Official Documentation</a></p>
-                        </div>
-                    </div>
-                    
-                    <!-- Outlook/Hotmail Fields -->
-                    <div id="outlookFields" style="display: none;" class="provider-fields">
-                        <div class="form-group">
-                            <label>Provider Name</label>
-                            <input type="text" id="outlookName" placeholder="e.g., My Outlook Account" />
-                        </div>
-                        <div class="form-group">
-                            <label>Email Address</label>
-                            <input type="email" id="outlookEmail" placeholder="your@outlook.com" />
-                        </div>
-                        <div class="form-group">
-                            <label>App Password</label>
-                            <input type="password" id="outlookPassword" placeholder="Enter Outlook app password" />
-                        </div>
-                        <!-- Outlook Help Info -->
-                        <div class="provider-help-box outlook-help">
-                            <h5>How to get Outlook App Password:</h5>
-                            <ol>
-                                <li>Go to <strong><a href="https://account.microsoft.com" target="_blank">account.microsoft.com</a></strong></li>
-                                <li>Click <strong>"Security"</strong> from the left menu</li>
-                                <li>Enable <strong>"Two-step verification"</strong> (if not already enabled)</li>
-                                <li>Look for <strong>"App passwords"</strong> option</li>
-                                <li>Click on it and select <strong>Mail</strong> and <strong>Windows</strong></li>
-                                <li>Microsoft will generate a 16-character app password</li>
-                                <li>Copy and paste it above</li>
-                            </ol>
-                            <div style="background: #d1ecf1; border-left: 4px solid #17a2b8; padding: 12px; margin: 12px 0; border-radius: 4px;">
-                                <strong>ℹ️ Daily Limit:</strong> Outlook accounts support up to <strong>10,000 emails per day</strong> for Send As/Send on Behalf operations. Standard accounts have higher limits than consumer accounts. For large-scale campaigns, verify your account type.
-                            </div>
-                            <p>📖 <a href="https://support.microsoft.com/en-us/account-billing/using-app-passwords-with-your-microsoft-account" target="_blank">Microsoft App Passwords Documentation</a></p>
-                        </div>
-                    </div>
-                    
-                    <!-- Verification Status -->
-                    <div id="verificationStatus" class="verification-status" style="display: none;">
-                        <p id="verificationMessage"></p>
-                    </div>
-                    
-                    <!-- Action Buttons -->
-                    <div class="provider-form-buttons">
-                        <button id="verifyProviderBtn" class="btn btn-primary">Verify Now</button>
-                        <button id="addProviderBtn" class="btn btn-primary" style="display: none;">Add Provider</button>
-                        <button id="cancelVerificationBtn" class="btn btn-secondary" style="display: none;" onclick="handleCancelVerification()">Cancel</button>
-                    </div>
-                </div>
-                
-                <!-- List of Added Providers -->
+                <h3>Email providers</h3>
+                <p class="section-description">Campaigns send through these accounts. Each one is checked with a test email before it can be used.</p>
+
                 <div class="providers-list" id="providersList">
-                    <h4>Your Email Providers</h4>
+                    <h4>Your providers</h4>
                     <div id="providersContainer" class="providers-container">
                         <p class="empty-state">No email providers added yet</p>
                     </div>
                 </div>
-                
-                <!-- Email Selection Preference -->
+
                 <div class="default-email-setting">
-                    <h4>Email Selection Preference</h4>
+                    <h4>When a campaign starts</h4>
                     <div class="radio-group">
                         <label class="radio-option">
                             <input type="radio" name="emailSelection" value="default" checked>
-                            <span>Always use default email</span>
+                            <span><strong>Use my default provider</strong><small>The starred provider above sends every campaign.</small></span>
                         </label>
                         <label class="radio-option">
                             <input type="radio" name="emailSelection" value="prompt">
-                            <span>Ask me to select email when starting campaign</span>
+                            <span><strong>Ask me each time</strong><small>Pick a provider each time you press Start.</small></span>
                         </label>
                     </div>
                 </div>
+
+                <div class="add-provider-form" id="emailProvidersForm">
+                    <h4 id="providerFormTitle">Add a provider</h4>
+                    <p class="edit-mode-note" id="providerFormNote">Enter the new key or password. SendFlow sends a test email to check it, then replaces the saved one. Default status and history stay the same.</p>
+                    <div class="provider-selector form-group">
+                        <label for="providerType">Provider type</label>
+                        <select id="providerType" class="provider-select">
+                            <option value="">Select a provider</option>
+                            <option value="smtp">Gmail SMTP</option>
+                            <option value="resend">Resend</option>
+                            <option value="outlook">Outlook / Hotmail</option>
+                            <option value="sendgrid" disabled>SendGrid (coming soon)</option>
+                            <option value="mailgun" disabled>Mailgun (coming soon)</option>
+                        </select>
+                    </div>
+
+                    <!-- SMTP -->
+                    <div id="smtpFields" style="display: none;" class="provider-fields">
+                        <div class="field-grid">
+                            <div class="form-group"><label for="smtpName">Provider name</label><input type="text" id="smtpName" placeholder="e.g. Team Gmail" /></div>
+                            <div class="form-group"><label for="smtpEmail">Email address</label><input type="email" id="smtpEmail" placeholder="you@gmail.com" /></div>
+                        </div>
+                        <div class="form-group"><label for="smtpPassword">App password</label><input type="password" id="smtpPassword" placeholder="16-character Gmail app password" /></div>
+                        <details class="provider-help-box smtp-help">
+                            <summary><i class="fas fa-circle-question"></i> How do I get a Gmail app password?</summary>
+                            <ol>
+                                <li>Open your <strong>Google Account</strong> settings.</li>
+                                <li>Turn on <strong>2-Step Verification</strong> if it isn't already.</li>
+                                <li>Go to <strong>App passwords</strong> in the Security section.</li>
+                                <li>Create a password for <strong>Mail</strong>; Google shows a 16-character code.</li>
+                                <li>Paste it above.</li>
+                            </ol>
+                            <div class="callout callout-warning"><i class="fas fa-triangle-exclamation"></i><p><strong>Daily limit:</strong> personal Gmail accounts can send about 500 emails a day. Use Google Workspace for larger lists.</p></div>
+                            <p><a href="https://support.google.com/accounts/answer/185833" target="_blank" rel="noopener">Google documentation <i class="fas fa-arrow-up-right-from-square"></i></a></p>
+                        </details>
+                    </div>
+
+                    <!-- Resend -->
+                    <div id="resendFields" style="display: none;" class="provider-fields">
+                        <div class="field-grid">
+                            <div class="form-group"><label for="resendName">Provider name</label><input type="text" id="resendName" placeholder="e.g. Product updates" /></div>
+                            <div class="form-group"><label for="resendEmail">Email address</label><input type="email" id="resendEmail" placeholder="you@yourdomain.com" /></div>
+                        </div>
+                        <div class="form-group"><label for="resendApiKey">API key</label><input type="password" id="resendApiKey" placeholder="re_..." /></div>
+                        <details class="provider-help-box resend-help">
+                            <summary><i class="fas fa-circle-question"></i> Where do I find a Resend API key?</summary>
+                            <ol>
+                                <li>Sign in at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a>.</li>
+                                <li>Open <strong>API Keys</strong> and choose <strong>Create API Key</strong>.</li>
+                                <li>Copy the key and paste it above.</li>
+                                <li>Verify your sending domain in Resend.</li>
+                            </ol>
+                            <p><a href="https://resend.com/docs" target="_blank" rel="noopener">Resend documentation <i class="fas fa-arrow-up-right-from-square"></i></a></p>
+                        </details>
+                    </div>
+
+                    <!-- Outlook -->
+                    <div id="outlookFields" style="display: none;" class="provider-fields">
+                        <div class="field-grid">
+                            <div class="form-group"><label for="outlookName">Provider name</label><input type="text" id="outlookName" placeholder="e.g. Outlook account" /></div>
+                            <div class="form-group"><label for="outlookEmail">Email address</label><input type="email" id="outlookEmail" placeholder="you@outlook.com" /></div>
+                        </div>
+                        <div class="form-group"><label for="outlookPassword">App password</label><input type="password" id="outlookPassword" placeholder="Outlook app password" /></div>
+                        <details class="provider-help-box outlook-help">
+                            <summary><i class="fas fa-circle-question"></i> How do I get an Outlook app password?</summary>
+                            <ol>
+                                <li>Go to <a href="https://account.microsoft.com" target="_blank" rel="noopener">account.microsoft.com</a> and open <strong>Security</strong>.</li>
+                                <li>Turn on <strong>Two-step verification</strong>.</li>
+                                <li>Under <strong>App passwords</strong>, create a new one.</li>
+                                <li>Paste it above.</li>
+                            </ol>
+                            <div class="callout callout-info"><i class="fas fa-circle-info"></i><p><strong>Sending limits</strong> depend on your account type. Check them before large campaigns.</p></div>
+                            <p><a href="https://support.microsoft.com/en-us/account-billing/using-app-passwords-with-your-microsoft-account" target="_blank" rel="noopener">Microsoft documentation <i class="fas fa-arrow-up-right-from-square"></i></a></p>
+                        </details>
+                    </div>
+
+                    <div id="verificationStatus" class="verification-status" style="display: none;">
+                        <p id="verificationMessage"></p>
+                    </div>
+
+                    <div class="provider-form-buttons">
+                        <button id="verifyProviderBtn" class="btn btn-primary"><i class="fas fa-circle-check"></i> Verify now</button>
+                        <button id="addProviderBtn" class="btn btn-primary" style="display: none;">Add provider</button>
+                        <button id="cancelVerificationBtn" class="btn btn-secondary" style="display: none;">Cancel</button>
+                    </div>
+                </div>
             </div>
 
-            <!-- SECURITY SECTION -->
+            <!-- SECURITY -->
             <div class="settings-section" id="security-section">
                 <h3>Security</h3>
-                <p class="section-description">Update your password and manage security settings.</p>
-                
+                <p class="section-description">Change the password you use to sign in.</p>
                 <form id="passwordForm" class="password-form">
                     <div class="form-group">
-                        <label>Current Password</label>
-                        <input type="password" id="currentPassword" placeholder="Enter current password" required />
-                        <small class="error-message" id="currentPasswordError" style="display: none; color: var(--error-color, #ef4444); font-size: 0.875rem; margin-top: 0.25rem;"></small>
+                        <label for="currentPassword">Current password</label>
+                        <input type="password" id="currentPassword" placeholder="Current password" autocomplete="current-password" required />
+                        <small class="error-message" id="currentPasswordError" style="display: none;"></small>
                     </div>
-                    <div class="form-group">
-                        <label>New Password</label>
-                        <input type="password" id="newPassword" placeholder="Enter new password" required />
+                    <div class="field-grid">
+                        <div class="form-group">
+                            <label for="newPassword">New password</label>
+                            <input type="password" id="newPassword" placeholder="8+ characters" autocomplete="new-password" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="repeatPassword">Repeat new password</label>
+                            <input type="password" id="repeatPassword" placeholder="Repeat password" autocomplete="new-password" required />
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label>Repeat New Password</label>
-                        <input type="password" id="repeatPassword" placeholder="Repeat new password" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary">Update Password</button>
+                    <button type="submit" class="btn btn-primary">Update password</button>
                 </form>
             </div>
 
-            <!-- DELETE ACCOUNT SECTION -->
+            <!-- DELETE ACCOUNT -->
             <div class="settings-section" id="delete-account-section">
-                <h3>Delete Account</h3>
+                <h3>Danger zone</h3>
+                <p class="section-description">Permanently remove your account and everything in it.</p>
                 <div class="delete-warning">
-                    <i class="fas fa-exclamation-triangle"></i>
-                    <p><strong>Warning:</strong> This action cannot be undone. Deleting your account will permanently remove all your data, campaigns, and email providers. Please make sure you want to proceed.</p>
+                    <i class="fas fa-triangle-exclamation"></i>
+                    <p><strong>This can't be undone.</strong> Deleting your account removes all campaigns, email providers and uploaded CSV files.</p>
                 </div>
-                <button id="deleteAccountBtn" class="btn btn-danger">Delete Account</button>
+                <button id="deleteAccountBtn" class="btn btn-danger"><i class="fas fa-trash-can"></i> Delete account</button>
             </div>
         </div>
     </div>
 
-    <!-- Delete Confirmation Modal Overlay -->
+    <!-- ================= Delete provider confirmation ================= -->
     <div class="delete-modal-overlay" id="deleteModalOverlay"></div>
-
-    <!-- Delete Confirmation Modal -->
-    <div class="delete-confirmation-modal" id="deleteConfirmationModal">
+    <div class="delete-confirmation-modal" id="deleteConfirmationModal" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle">
         <div class="delete-modal-content">
-            <div class="delete-modal-icon">
-                <i class="fas fa-trash-alt"></i>
-            </div>
-            <h2 id="deleteModalTitle">Delete Email Provider</h2>
+            <div class="delete-modal-icon"><i class="fas fa-trash-can"></i></div>
+            <h2 id="deleteModalTitle">Delete email provider</h2>
             <p id="deleteModalMessage">Are you sure you want to delete this email provider? This action cannot be undone.</p>
             <div class="delete-modal-buttons">
                 <button class="btn btn-secondary" id="deleteModalCancelBtn">Cancel</button>
@@ -342,244 +294,313 @@
         </div>
     </div>
 
-    <!-- Main Content Area -->
+    <!-- ================= Main ================= -->
     <main class="main-content">
-        <!-- Navbar -->
-        <nav class="navbar app-navbar">
+        <header class="navbar app-navbar">
             <div class="navbar-left">
-                <h1 class="page-title">Dashboard</h1>
+                <div class="mobile-menu-toggle" id="mobileMenuToggle" role="button" tabindex="0" aria-label="Toggle navigation">
+                    <span class="toggle-arrow">&gt;</span>
+                </div>
+                <div class="page-heading">
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-subtitle" id="pageSubtitle">Live status of your current campaign and sending history.</p>
+                </div>
             </div>
 
-        </nav>
+            <!-- Campaign control (always visible) -->
+            <div class="campaign-control">
+                <span id="campaignStatus" class="campaign-status"></span>
+                <span id="campaignTimer" class="campaign-timer mono"></span>
+                <button id="resetBtn" class="btn btn-secondary btn-icon" onclick="handleResetStuckCSV()" title="Reset a stuck campaign" aria-label="Reset a stuck campaign">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+                <button id="pauseBtn" class="btn btn-secondary" style="display: none;">
+                    <i class="fas fa-pause"></i> Pause
+                </button>
+                <button id="startBtn" class="btn btn-primary">
+                    <i class="fas fa-play"></i> Start campaign
+                </button>
+            </div>
+        </header>
 
-        <!-- Content Container -->
         <div class="content-container">
 
-            <!-- DASHBOARD SECTION -->
+            <!-- ============ DASHBOARD ============ -->
             <section id="dashboard-section" class="content-section active">
-                <!-- Stats Grid with Sections -->
-                
-                <!-- CURRENTLY RUNNING CAMPAIGN Section -->
-                <div class="stats-section">
+
+                <div class="stats-section run-panel">
                     <div class="stats-section-header">
-                        <h3 class="stats-section-title">Currently Running Campaign</h3>
-                        <button id="clearStatsBtn" type="button" title="Clear all persisted Today and Till Date stats" aria-label="Clear Stats">
-                            <i class="fas fa-trash-can"></i>
-                        </button>
+                        <div class="run-title">
+                            <span class="run-indicator" id="runIndicator"></span>
+                            <h3 class="stats-section-title">Current campaign</h3>
+                        </div>
+                        <span class="badge" id="runStateBadge">Idle</span>
                     </div>
-                    <div class="stats-grid stats-grid-running">
-                        <div class="stat-card stat-card-running">
-                            <div class="stat-label">Campaign Progress</div>
-                            <div class="stat-value" id="statCampaignProgress">0/0</div>
+                    <div class="run-body">
+                        <div class="run-progress">
+                            <div class="stat-label">Progress</div>
+                            <div class="stat-value mono" id="statCampaignProgress">0/0</div>
+                            <div class="progress-track" aria-hidden="true"><span id="runProgressBar"></span></div>
+                            <div class="run-progress-meta mono"><span id="runPercent">0%</span><span>processed</span></div>
                         </div>
-                        <div class="stat-card stat-card-running">
-                            <div class="stat-label">Mail Provider Set</div>
-                            <div class="stat-value" id="statMailProviderSet">None</div>
-                        </div>
-                        <div class="stat-card stat-card-running">
-                            <div class="stat-label">CSV to Process</div>
-                            <div class="stat-value" id="statFailedCampaign">0</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TODAY'S SESSION Section (Collapsible) -->
-                <div class="stats-section stats-section-collapsible">
-                    <div class="collapsible-header" onclick="toggleSection('todaySession')">
-                        <h3 class="stats-section-title">Today's Session</h3>
-                        <i class="fas fa-chevron-down collapse-icon" id="todaySessionIcon"></i>
-                    </div>
-                    <div class="stats-grid stats-grid-session" id="todaySessionContent" style="display: none;">
-                        <div class="stat-card stat-card-session">
-                            <div class="stat-label">Sent (Today)</div>
-                            <div class="stat-value" id="statSent">0</div>
-                        </div>
-                        <div class="stat-card stat-card-session">
-                            <div class="stat-label">Failed (Today)</div>
-                            <div class="stat-value" id="statFailed">0</div>
-                        </div>
-                        <div class="stat-card stat-card-session">
-                            <div class="stat-label">Success Rate (Today)</div>
-                            <div class="stat-value" id="statTodaySuccessRate">0%</div>
+                        <div class="stats-grid stats-grid-running">
+                            <div class="stat-card stat-card-running">
+                                <div class="stat-label"><i class="fas fa-paper-plane"></i> Sending via</div>
+                                <div class="stat-value" id="statMailProviderSet">None</div>
+                            </div>
+                            <div class="stat-card stat-card-running">
+                                <div class="stat-label"><i class="fas fa-file-csv"></i> Next list</div>
+                                <div class="stat-value" id="statFailedCampaign">0</div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- TILL DATE (LIFETIME) Section (Collapsible) -->
-                <div class="stats-section stats-section-collapsible">
-                    <div class="collapsible-header" onclick="toggleSection('tillDate')">
-                        <h3 class="stats-section-title till-date-title">Till Date (Lifetime)</h3>
-                        <i class="fas fa-chevron-down collapse-icon" id="tillDateIcon"></i>
+                <div class="kpi-groups">
+                    <div class="stats-section">
+                        <div class="stats-section-header">
+                            <h3 class="stats-section-title">Today</h3>
+                            <span class="badge mono" id="todayDateBadge"></span>
+                        </div>
+                        <div class="stats-grid stats-grid-session" id="todaySessionContent">
+                            <div class="stat-card stat-card-session kpi-ok">
+                                <div class="stat-label">Sent</div>
+                                <div class="stat-value mono" id="statSent">0</div>
+                            </div>
+                            <div class="stat-card stat-card-session kpi-err">
+                                <div class="stat-label">Failed</div>
+                                <div class="stat-value mono" id="statFailed">0</div>
+                            </div>
+                            <div class="stat-card stat-card-session kpi-rate">
+                                <div class="stat-label">Success rate</div>
+                                <div class="stat-value mono" id="statTodaySuccessRate">0%</div>
+                                <div class="rate-bar" aria-hidden="true"><span></span></div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="stats-grid stats-grid-till-date" id="tillDateContent" style="display: none;">
-                        <div class="stat-card stat-card-till-date">
-                            <div class="stat-label">Total Sent</div>
-                            <div class="stat-value" id="statTotalSent">0</div>
+
+                    <div class="stats-section">
+                        <div class="stats-section-header">
+                            <h3 class="stats-section-title till-date-title">Lifetime</h3>
+                            <button id="clearStatsBtn" class="btn btn-ghost btn-sm" type="button" title="Clear all saved Today and Lifetime stats" aria-label="Clear stats">
+                                <i class="fas fa-eraser"></i> Clear
+                            </button>
                         </div>
-                        <div class="stat-card stat-card-till-date">
-                            <div class="stat-label">Total Failed</div>
-                            <div class="stat-value" id="statTotalFailed">0</div>
-                        </div>
-                        <div class="stat-card stat-card-till-date">
-                            <div class="stat-label">Overall Success Rate</div>
-                            <div class="stat-value" id="statSuccessRate">0%</div>
+                        <div class="stats-grid stats-grid-till-date" id="tillDateContent">
+                            <div class="stat-card stat-card-till-date kpi-ok">
+                                <div class="stat-label">Total sent</div>
+                                <div class="stat-value mono" id="statTotalSent">0</div>
+                            </div>
+                            <div class="stat-card stat-card-till-date kpi-err">
+                                <div class="stat-label">Total failed</div>
+                                <div class="stat-value mono" id="statTotalFailed">0</div>
+                            </div>
+                            <div class="stat-card stat-card-till-date kpi-rate">
+                                <div class="stat-label">Success rate</div>
+                                <div class="stat-value mono" id="statSuccessRate">0%</div>
+                                <div class="rate-bar" aria-hidden="true"><span></span></div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Recent Activity -->
                 <div class="section-card">
-                    <h3>Recent Activity (Last 15 Events)</h3>
+                    <div class="card-header">
+                        <h3>Recent activity</h3>
+                        <span class="card-hint">Last 15 events</span>
+                    </div>
                     <div id="activityList" class="activity-list">
                         <div class="empty-state"><i class="fas fa-inbox"></i> No recent activity</div>
                     </div>
                 </div>
             </section>
 
-            <!-- COMPOSE SECTION -->
+            <!-- ============ COMPOSE ============ -->
             <section id="compose-section" class="content-section">
-                <div class="section-card">
-                    <h3>Compose Email Campaign</h3>
-
-                    <form id="composeForm" class="form-group">
-                        <div class="form-row">
-                            <label>Email Subject *</label>
-                            <input type="text" id="emailSubject" placeholder="Campaign subject" required>
+                <div class="compose-layout">
+                    <div class="section-card">
+                        <div class="card-header">
+                            <h3>Message</h3>
+                            <span class="card-hint">Autosaves locally as you type</span>
                         </div>
+                        <form id="composeForm" class="compose-form">
+                            <div class="form-row">
+                                <label for="emailSubject">Subject</label>
+                                <input type="text" id="emailSubject" placeholder="e.g. Quick question, {{name}}" required>
+                            </div>
 
-                        <div class="form-row">
-                            <label>Email Body (HTML) *</label>
-                            <textarea id="emailBody" placeholder="Hello {{name}},&#10;&#10;Your email content here..." rows="10" required></textarea>
-                        </div>
-
-                        <div class="form-row">
-                            <label>Send To *</label>
-                            <select id="sendToOption">
-                                <option value="all">All Recipients</option>
-                                <option value="range">Custom Range</option>
-                            </select>
-                        </div>
-
-                        <div id="rangeInputs" class="form-row range-inputs" style="display: none;">
-                            <label>Recipient Range</label>
-                            <div class="range-grid">
-                                <div>
-                                    <span>From:</span>
-                                    <input type="number" id="rangeFrom" min="1" value="1">
+                            <div class="form-row">
+                                <div class="label-row">
+                                    <label for="emailBody">Body <span class="label-note">HTML supported</span></label>
                                 </div>
-                                <div>
-                                    <span>To:</span>
-                                    <input type="number" id="rangeTo" min="1" value="1">
+                                <div class="tag-bar" id="tagBar" aria-label="Insert merge tag">
+                                    <span class="tag-bar-label">Insert</span>
+                                    <button type="button" class="tag-chip mono" data-tag="{{name}}">{{name}}</button>
+                                    <button type="button" class="tag-chip mono" data-tag="{{email}}">{{email}}</button>
+                                    <button type="button" class="tag-chip mono" data-tag="{{company}}">{{company}}</button>
+                                    <button type="button" class="tag-chip mono" data-tag="{{customField1}}">{{customField1}}</button>
+                                    <button type="button" class="tag-chip mono" data-tag="{{customField2}}">{{customField2}}</button>
+                                </div>
+                                <textarea id="emailBody" class="mono-area" placeholder="Hello {{name}},&#10;&#10;Your email content here..." rows="12" required></textarea>
+                            </div>
+
+                            <div class="send-to-grid">
+                                <div class="form-row">
+                                    <label for="sendToOption">Send to</label>
+                                    <select id="sendToOption">
+                                        <option value="all">All recipients</option>
+                                        <option value="range">A range of rows</option>
+                                    </select>
+                                </div>
+                                <div id="rangeInputs" class="form-row range-inputs" style="display: none;">
+                                    <div class="range-grid">
+                                        <div>
+                                            <label for="rangeFrom">From row</label>
+                                            <input type="number" id="rangeFrom" min="1" value="1">
+                                        </div>
+                                        <div>
+                                            <label for="rangeTo">To row</label>
+                                            <input type="number" id="rangeTo" min="1" value="1">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="form-row">
-                            <label>Preview</label>
+                            <div class="compose-button-group">
+                                <button type="button" class="btn btn-ghost" id="clearDraftBtn"><i class="fas fa-eraser"></i> Clear draft</button>
+                                <button type="button" class="btn btn-secondary" id="saveDraftBtn"><i class="fas fa-floppy-disk"></i> Save draft</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <aside class="compose-side">
+                        <div class="section-card preview-card">
+                            <div class="card-header">
+                                <h3>Preview</h3>
+                                <span class="card-hint">Tags fill in per row</span>
+                            </div>
                             <div class="preview-box">
-                                <p><strong>Subject:</strong> <span id="previewSubject">-</span></p>
-                                <p><strong>Body Preview:</strong> <span id="previewBody">-</span></p>
-                                <p><strong>Recipients:</strong> <span id="previewCount">0</span></p>
+                                <div class="mail-meta">
+                                    <span class="mail-avatar"><i class="fas fa-envelope"></i></span>
+                                    <div>
+                                        <p class="mail-from">Your provider</p>
+                                        <p class="mail-to">To: <span id="previewCount">All recipients</span></p>
+                                    </div>
+                                </div>
+                                <p class="mail-subject" id="previewSubject">-</p>
+                                <p class="mail-body" id="previewBody">-</p>
                             </div>
                         </div>
-
                         <div class="info-box">
-                            <p><strong>Available Tags:</strong></p>
-                            <p>Use {{name}}, {{email}}, {{company}}, {{customField1}}, {{customField2}} for personalization</p>
+                            <p class="info-title"><i class="fas fa-lightbulb"></i> Tips</p>
+                            <ul>
+                                <li>Tags match your CSV column names, e.g. <code>{{company}}</code>.</li>
+                                <li>Send to a small row range first to check how it looks.</li>
+                                <li>Press <strong>Start campaign</strong> at the top when you're ready.</li>
+                            </ul>
                         </div>
-
-                        <div class="compose-button-group">
-                            <button type="button" class="btn btn-secondary" id="saveDraftBtn">Save Draft</button>
-                            <button type="button" class="btn btn-danger" id="clearDraftBtn">Clear Draft</button>
-                        </div>
-                    </form>
+                    </aside>
                 </div>
             </section>
 
-            <!-- UPLOAD SECTION -->
+            <!-- ============ RECIPIENTS / UPLOAD ============ -->
             <section id="upload-section" class="content-section">
-                <div class="section-card">
-                    <h3>Upload CSV Recipients</h3>
+                <div class="upload-layout">
+                    <div class="upload-main">
+                        <div class="section-card">
+                            <div class="card-header">
+                                <h3>Upload a recipient list</h3>
+                                <span class="card-hint">.csv · up to 10 MB</span>
+                            </div>
 
-                    <form id="uploadForm" class="upload-area" ondrop="handleDrop(event)" ondragover="handleDragOver(event)">
-                        <div class="upload-content">
-                            <i class="fas fa-cloud-upload-alt"></i>
-                            <p>Drag and drop your CSV file here</p>
-                            <p>or</p>
-                            <input type="file" id="csvFile" accept=".csv" style="display: none;">
-                            <button type="button" class="btn btn-secondary" onclick="document.getElementById('csvFile').click()">
-                                Choose File
-                            </button>
+                            <form id="uploadForm" class="upload-area" ondrop="handleDrop(event)" ondragover="handleDragOver(event)">
+                                <div class="upload-content">
+                                    <div class="upload-icon"><i class="fas fa-file-arrow-up"></i></div>
+                                    <p class="upload-title">Drop your CSV here</p>
+                                    <p class="upload-sub">or</p>
+                                    <input type="file" id="csvFile" accept=".csv" style="display: none;">
+                                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('csvFile').click()">
+                                        <i class="fas fa-folder-open"></i> Choose file
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="uploadInfo" style="display: none;" class="info-box"></div>
+
+                            <div id="filePreview" style="display: none;">
+                                <div class="preview-head">
+                                    <h4>Preview</h4>
+                                    <span class="card-hint">Check the columns before uploading</span>
+                                </div>
+                                <div class="table-wrap">
+                                    <table class="preview-table" id="previewTable"></table>
+                                </div>
+                                <div class="preview-actions">
+                                    <button type="button" class="btn btn-ghost" onclick="resetUpload()">Cancel</button>
+                                    <button type="button" id="confirmUploadBtn" class="btn btn-primary" onclick="confirmUpload()">Confirm Upload</button>
+                                </div>
+                            </div>
                         </div>
-                    </form>
 
-                    <!-- CSV Format Info Box -->
-                    <div class="csv-format-info">
+                        <div id="csvQueueSection" class="section-card" style="display: none;">
+                            <div class="card-header">
+                                <h3>Queue <span id="queueCount" class="badge mono">(0/5)</span></h3>
+                                <span class="card-hint">Lists run top to bottom</span>
+                            </div>
+                            <div id="csvQueueList" class="csv-queue-list"></div>
+                        </div>
+                    </div>
+
+                    <aside class="csv-format-info section-card">
                         <div class="info-header">
-                            <i class="fas fa-info-circle"></i>
-                            <h4>CSV Format Requirements</h4>
+                            <i class="fas fa-table-columns"></i>
+                            <h4>CSV format</h4>
                         </div>
                         <div class="info-content">
                             <div class="format-section">
-                                <p class="format-label"><strong>Required Columns:</strong></p>
+                                <p class="format-label">Required</p>
                                 <ul class="format-list">
-                                    <li><code>name</code> - Recipient's full name</li>
-                                    <li><code>email</code> - Recipient's email address</li>
+                                    <li><code>name</code><span>Recipient's full name</span></li>
+                                    <li><code>email</code><span>Recipient's email address</span></li>
                                 </ul>
                             </div>
                             <div class="format-section">
-                                <p class="format-label"><strong>Optional Columns:</strong></p>
+                                <p class="format-label">Optional</p>
                                 <ul class="format-list">
-                                    <li><code>company</code> - Company name</li>
-                                    <li><code>customField1</code> - Custom field 1</li>
-                                    <li><code>customField2</code> - Custom field 2</li>
+                                    <li><code>company</code><span>Company name</span></li>
+                                    <li><code>customField1</code><span>Any extra value</span></li>
+                                    <li><code>customField2</code><span>Any extra value</span></li>
                                 </ul>
                             </div>
                             <div class="format-section">
-                                <p class="format-label"><strong>Example CSV:</strong></p>
-                                <pre class="format-example">name,email,company
+                                <p class="format-label">Example</p>
+<pre class="format-example">name,email,company
 John Doe,john@example.com,Acme Corp
-Jane Smith,jane@example.com,Tech Inc
-Bob Johnson,bob@example.com,Global Solutions</pre>
+Jane Smith,jane@example.com,Tech Inc</pre>
+                                <a href="#" class="btn btn-secondary btn-sm btn-block" id="downloadSampleCsv"><i class="fas fa-download"></i> Download sample CSV</a>
                             </div>
                         </div>
-                    </div>
-
-                    <div id="uploadInfo" style="display: none;" class="info-box">
-                        <p><strong>Required Columns:</strong> name, email</p>
-                        <p><strong>Optional Columns:</strong> company, customField1, customField2</p>
-                        <p><strong>Example:</strong></p>
-                        <p>name,email,company</p>
-                        <p>John Doe,john@example.com,Acme Corp</p>
-                    </div>
-
-                    <div id="filePreview" style="display: none;">
-                        <h4>File Preview</h4>
-                        <table class="preview-table" id="previewTable"></table>
-                        <button type="button" id="confirmUploadBtn" class="btn btn-primary" onclick="confirmUpload()">Confirm Upload</button>
-                        <button type="button" class="btn btn-secondary" onclick="resetUpload()">Cancel</button>
-                    </div>
-
-                    <!-- CSV Queue Display -->
-                    <div id="csvQueueSection" style="display: none; margin-top: 2rem;">
-                        <h4>CSV Queue <span id="queueCount" class="badge">(0/5)</span></h4>
-                        <div id="csvQueueList" class="csv-queue-list"></div>
-                    </div>
+                    </aside>
                 </div>
             </section>
 
-            <!-- LOGS SECTION -->
+            <!-- ============ LOGS ============ -->
             <section id="logs-section" class="content-section">
-                <div class="section-card">
+                <div class="section-card terminal-card">
                     <div class="terminal-header">
-                        <h3>Campaign Logs Terminal</h3>
-                        <div style="display:flex; gap:0.5rem;">
-                            <button id="exportLogsBtn" class="btn btn-secondary btn-small">
-                                <i class="fas fa-download"></i> Export Logs
-                            </button>
-                            <button id="clearLogsBtn" class="btn btn-secondary btn-small">
-                                <i class="fas fa-trash"></i> Clear Logs
-                            </button>
+                        <div class="terminal-title">
+                            <div class="console-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <h3>Runtime log</h3>
+                        </div>
+                        <div class="terminal-legend mono" aria-hidden="true">
+                            <span class="lg lg-status">status</span>
+                            <span class="lg lg-info">info</span>
+                            <span class="lg lg-success">sent</span>
+                            <span class="lg lg-error">failed</span>
+                        </div>
+                        <div class="terminal-actions">
+                            <button id="exportLogsBtn" class="btn btn-secondary btn-sm"><i class="fas fa-download"></i> Export</button>
+                            <button id="clearLogsBtn" class="btn btn-ghost btn-sm"><i class="fas fa-trash-can"></i> Clear</button>
                         </div>
                     </div>
                     <div id="logsList" class="terminal-window">
@@ -589,28 +610,12 @@ Bob Johnson,bob@example.com,Global Solutions</pre>
                     </div>
                 </div>
             </section>
-
-        </div>
-
-        <!-- Campaign Control -->
-        <div class="campaign-control">
-            <button id="startBtn" class="btn btn-primary">
-                <i class="fas fa-play"></i> Start Campaign
-            </button>
-            <button id="pauseBtn" class="btn btn-primary" style="display: none;">
-                <i class="fas fa-pause"></i> Pause Campaign
-            </button>
-            <button id="resetBtn" class="btn btn-secondary" onclick="handleResetStuckCSV()" title="Reset stuck CSV" style="padding: 8px 12px;">
-                <i class="fas fa-sync-alt"></i>
-            </button>
-            <span id="campaignStatus" class="campaign-status"></span>
-            <span id="campaignTimer" class="campaign-timer" style="margin-left: 1rem; font-weight: 600; color: #10a37f;"></span>
         </div>
     </main>
 
-    <!-- Modal -->
+    <!-- ================= Generic confirm modal ================= -->
     <div class="modal-overlay" id="modalOverlay"></div>
-    <div class="modal" id="modal">
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <h3 id="modalTitle"></h3>
         <p id="modalMessage"></p>
         <div class="modal-buttons">
@@ -619,63 +624,46 @@ Bob Johnson,bob@example.com,Global Solutions</pre>
         </div>
     </div>
 
-    <!-- Delete Account Modal -->
+    <!-- ================= Delete account modal ================= -->
     <div class="modal-overlay" id="deleteAccountModalOverlay" style="display: none;"></div>
-    <div class="modal" id="deleteAccountModal" style="display: none;">
-        <div style="text-align: center; margin-bottom: 1rem;">
-            <i class="fas fa-exclamation-circle" style="font-size: 2.5rem; color: #ef4444;"></i>
-        </div>
-        <h3 style="text-align: center; color: #ef4444;">Delete Account?</h3>
-        <p style="text-align: center; margin-bottom: 1.5rem;">Are you absolutely sure you want to delete your account? This action cannot be undone.</p>
-        
-        <div style="background-color: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
-            <p style="margin: 0; font-size: 0.875rem; color: #7f1d1d;"><strong>This will permanently delete:</strong></p>
-            <ul style="margin: 0.5rem 0 0 1rem; padding: 0; font-size: 0.875rem; color: #7f1d1d;">
-                <li>All your campaigns</li>
-                <li>All email providers</li>
-                <li>All uploaded CSV files</li>
-                <li>All account data</li>
-            </ul>
-        </div>
-
-        <p style="font-size: 0.875rem; margin-bottom: 1rem; text-align: center;">Type <strong>"DELETE"</strong> below to confirm:</p>
-        <input type="text" id="deleteConfirmationInput" placeholder="Type DELETE to confirm" style="width: 100%; padding: 0.5rem; border: 1px solid #e5e7eb; border-radius: 4px; margin-bottom: 1.5rem; box-sizing: border-box;">
-        
-        <div class="modal-buttons" style="gap: 0.75rem;">
-            <button class="btn btn-secondary" onclick="cancelDeleteAccount()" style="flex: 1;">Cancel</button>
-            <button class="btn btn-danger" id="confirmDeleteAccountBtn" onclick="confirmDeleteAccount()" style="flex: 1;">Delete Account</button>
+    <div class="modal modal-danger" id="deleteAccountModal" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+        <div class="modal-icon danger"><i class="fas fa-triangle-exclamation"></i></div>
+        <h3 id="deleteAccountTitle">Delete your account?</h3>
+        <p>This permanently deletes everything below and can't be undone.</p>
+        <ul class="danger-list">
+            <li>All your campaigns</li>
+            <li>All email providers</li>
+            <li>All uploaded CSV files</li>
+            <li>All account data</li>
+        </ul>
+        <label for="deleteConfirmationInput">Type <strong class="mono">DELETE</strong> to confirm</label>
+        <input type="text" id="deleteConfirmationInput" placeholder="DELETE" autocomplete="off">
+        <div class="modal-buttons">
+            <button class="btn btn-secondary" onclick="cancelDeleteAccount()">Cancel</button>
+            <button class="btn btn-danger" id="confirmDeleteAccountBtn" onclick="confirmDeleteAccount()">Delete account</button>
         </div>
     </div>
 
-    <!-- Email Selection Modal for Campaign -->
-    <div class="modal-overlay" id="emailSelectionOverlay" style="display: none;"></div>
-    <div class="modal email-selection-modal" id="emailSelectionModal" style="display: none;">
-        <h3>Select Email Provider</h3>
-        <p class="modal-description">You have multiple email providers configured. Choose which one to use for this campaign:</p>
-        <div id="emailProvidersList" class="email-providers-list">
-            <!-- Generated by JavaScript -->
-        </div>
+    <!-- ================= Provider selection for a campaign ================= -->
+    <div class="modal-overlay" id="emailSelectionOverlay"></div>
+    <div class="modal email-selection-modal" id="emailSelectionModal" role="dialog" aria-modal="true" aria-labelledby="emailSelectionTitle">
+        <h3 id="emailSelectionTitle">Choose a provider</h3>
+        <p class="modal-description">Which account should send this campaign?</p>
+        <div id="emailProvidersList" class="email-providers-list"></div>
         <div class="modal-buttons">
             <button class="btn btn-secondary" onclick="cancelEmailSelection()">Cancel</button>
-            <button class="btn btn-primary" id="confirmEmailBtn" onclick="confirmEmailSelection()">Continue</button>
+            <button class="btn btn-primary" id="confirmEmailSelectionBtn"><i class="fas fa-play"></i> Start with this provider</button>
         </div>
     </div>
 
-    <!-- Coach Marks (Guided Tour) -->
-    <!-- Notification -->
-    <div class="notification" id="notification"></div>
+    <div class="notification" id="notification" role="status" aria-live="polite"></div>
 
-    <!-- Driver.js Library (local from node_modules) -->
-    <link rel="stylesheet" href="node_modules/driver.js/dist/driver.css">
-    <script src="node_modules/driver.js/dist/driver.js.iife.js"></script>
-    
-    <!-- API Configuration & Auth -->
-    <script src="js/api-config.js?v=20260401a"></script>
-    
-    <!-- App JS -->
-    <script src="js/app.js?v=20260401a" defer></script>
-    
-    <!-- Built-in Tour System (no external dependencies) -->
-    <script src="js/tour.js?v=20260401a" defer></script>
+    <!-- Guided tour: driver.js 1.4.0 (node_modules is not deployed, so load the pinned build from jsDelivr) -->
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.4.0/dist/driver.js.iife.js" integrity="sha384-D/8HPEJGB9NkJIaVmIK644a6Z5B2u4UzQYXiEFJifVxAt6vwDyf5ODa1U8XxXCjD" crossorigin="anonymous"></script>
+
+    <script src="js/api-config.js?v=20261203k"></script>
+    <script src="js/app.js?v=20261203k" defer></script>
+    <script src="js/app-ui.js?v=20261203k" defer></script>
+    <script src="js/tour.js?v=20261203k" defer></script>
 </body>
 </html>

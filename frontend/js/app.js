@@ -182,10 +182,11 @@ function initilizeApp() {
     setupSidebar();
     setupForms();
     setupNotifications();
+    // setupSettingsModal() also wires the provider form, security form and
+    // email-selection preference; calling those again here attached every
+    // listener twice (double toasts, double password submits).
     setupSettingsModal();
-    setupSecurityForm();
     setupDeleteAccount();
-    setupEmailSelectionPreference();
     restoreLocalComposeDraft();
     loadSavedDraft();
     restoreLastSection();
@@ -677,9 +678,9 @@ function restoreLastSection() {
 function updatePageTitle(section) {
     const titles = {
         'dashboard': 'Dashboard',
-        'compose': 'Compose Email',
-        'upload': 'Upload CSV',
-        'logs': 'Campaign Logs'
+        'compose': 'Compose',
+        'upload': 'Recipients',
+        'logs': 'Logs'
     };
     document.querySelector('.page-title').textContent = titles[section] || 'Dashboard';
 }
@@ -1246,12 +1247,8 @@ function handleStartCampaign() {
         
         console.log('[DEBUG] Final email selection preference:', emailSelectionPref);
         
-        // Always ask for email provider if preference is "prompt" (regardless of number of providers)
-        if (emailSelectionPref === 'prompt') {
-            console.log('[DEBUG] Showing email selection modal (prompt mode)');
-            showEmailSelectionModal();
-            return;
-        }
+        // "Ask me each time": the provider is picked after validation passes (see below)
+        const promptForProvider = emailSelectionPref === 'prompt';
         
         // Using default email provider
         
@@ -1324,9 +1321,15 @@ function handleStartCampaign() {
         // All validations passed
         
         // If campaign is paused, resume it instead of starting fresh
+        // (a resume keeps the provider the campaign started with)
         if (isPaused && currentProcessingId) {
             proceedWithCampaignResume();
+        } else if (promptForProvider && providers.length > 1) {
+            showEmailProviderSelectionModal(() => proceedWithCampaignStart(), providers);
         } else {
+            if (promptForProvider) {
+                localStorage.setItem('selectedEmailProvider', String(providers[0].id));
+            }
             proceedWithCampaignStart();
         }
     });
@@ -1358,10 +1361,22 @@ function onCampaignComplete() {
         setCSVCompleted(parseInt(processingId));
         
         // Log activity
-        activityLog.add(`Campaign executed successfully: ${csvName} (${sent} sent, ${failed} failed) - CSV marked as completed`, 'success', 'check-circle');
-        
+        // Word the result by what actually happened: all sent, some failed, or none sent
+        const outcome = sent === 0 && failed > 0 ? 'error' : failed > 0 ? 'warning' : 'success';
+        const headline = outcome === 'error'
+            ? `Campaign finished with no emails sent: ${csvName}`
+            : outcome === 'warning'
+                ? `Campaign finished with failures: ${csvName}`
+                : `Campaign completed: ${csvName}`;
+        activityLog.add(`${headline} (${sent} sent, ${failed} failed)`, outcome === 'success' ? 'success' : 'error', outcome === 'success' ? 'check-circle' : 'exclamation-triangle');
+
         // Show toast notification
-        showNotification(`✅ Campaign executed successfully\n${csvName} has been processed`, 'success');
+        showNotification(
+            outcome === 'success'
+                ? `${csvName}: all ${sent} emails sent`
+                : `${csvName}: ${sent} sent, ${failed} failed. See Logs for the reason.`,
+            outcome
+        );
         
         endCSVLogging(parseInt(processingId));
         localStorage.removeItem('currentProcessingCSVId');
@@ -1382,7 +1397,9 @@ function onCampaignComplete() {
 
     document.getElementById('pauseBtn').style.display = 'none';
     document.getElementById('startBtn').style.display = 'inline-flex';
-    document.getElementById('campaignStatus').textContent = 'Campaign completed';
+    const completedStatus = document.getElementById('campaignStatus');
+    completedStatus.textContent = 'Campaign completed';
+    completedStatus.className = 'campaign-status';
     
     // Update button icons to idle state
     updateCampaignButtonIcons('idle');
@@ -1427,7 +1444,8 @@ function moveToNextCSVWithDialog() {
         document.getElementById('campaignStatus').textContent = '';
         updateCurrentRunningCSV();
         activityLog.add('All CSVs in queue have been processed', 'info', 'check-circle');
-        showNotification('✅ All CSVs in queue have been processed', 'success');
+        // No toast here: onCampaignComplete has just shown the run's result,
+        // and replacing it would hide failures.
     }
 }
 
@@ -1505,10 +1523,10 @@ function startCampaignTimer(isResume = false) {
             const seconds = Math.floor(currentElapsed / 1000);
             const milliseconds = Math.floor((currentElapsed % 1000) / 100);
             
-            // Display timer as "⏱️ 5.3s" format
+            // Display timer as "5.3s"
             const timerDisplay = document.getElementById('campaignTimer');
             if (timerDisplay) {
-                timerDisplay.textContent = `⏱️ ${seconds}.${milliseconds}s`;
+                timerDisplay.textContent = `${seconds}.${milliseconds}s`;
             }
         }
     }, 100);
@@ -1538,7 +1556,7 @@ function pauseCampaignTimer() {
     const milliseconds = Math.floor((campaignElapsedTime % 1000) / 100);
     const timerDisplay = document.getElementById('campaignTimer');
     if (timerDisplay) {
-        timerDisplay.textContent = `⏸️ ${seconds}.${milliseconds}s (paused)`;
+        timerDisplay.textContent = `${seconds}.${milliseconds}s · paused`;
     }
     
     // Timer paused
@@ -1661,7 +1679,7 @@ function handlePauseCampaign() {
     // Update UI
     document.getElementById('pauseBtn').style.display = 'none';
     document.getElementById('startBtn').style.display = 'inline-flex';
-    document.getElementById('campaignStatus').textContent = `⏸️ Campaign paused at row ${currentRow}. Click Start to resume.`;
+    document.getElementById('campaignStatus').textContent = `Paused at row ${currentRow}`;
     
     // Update button icons for paused state
     updateCampaignButtonIcons('paused');
@@ -3287,9 +3305,29 @@ function setupNotifications() {
     document.getElementById('modalOverlay')?.addEventListener('click', closeModal);
 }
 
+const TOAST_ICONS = {
+    success: 'fa-circle-check',
+    error: 'fa-circle-xmark',
+    warning: 'fa-triangle-exclamation',
+    info: 'fa-circle-info'
+};
+
+// Messages across the app start with an emoji; the toast shows an icon instead.
+function cleanToastText(message) {
+    return String(message ?? '').replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, '').trim();
+}
+
 function showNotification(message, type = 'info', duration = 3000) {
     const notif = document.getElementById('notification');
-    notif.textContent = message;
+    if (!notif) return;
+
+    const icon = document.createElement('i');
+    icon.className = `fas ${TOAST_ICONS[type] || TOAST_ICONS.info} toast-icon`;
+    icon.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.className = 'toast-text';
+    text.textContent = cleanToastText(message);
+    notif.replaceChildren(icon, text);
     
     // Use classList to avoid flickering - remove old type class and add new one
     notif.classList.remove('type-success', 'type-error', 'type-warning', 'type-info');
@@ -3298,8 +3336,9 @@ function showNotification(message, type = 'info', duration = 3000) {
     // Show the notification
     notif.classList.add('show');
     
-    // Hide after duration
-    setTimeout(() => {
+    // Hide after duration (a newer toast resets the timer)
+    clearTimeout(window.appNotificationTimeoutId);
+    window.appNotificationTimeoutId = setTimeout(() => {
         notif.classList.remove('show');
     }, duration);
 }
@@ -3759,7 +3798,7 @@ function showVerificationSuccess(provider) {
     
     statusDiv.style.display = 'block';
     statusDiv.className = 'verification-status verified';
-    statusMessage.innerHTML = `✅ Verified - Test email sent to <strong>${provider.email}</strong>. You can now add this provider.`;
+    statusMessage.innerHTML = `✅ Verified - Test email sent to <strong>${escapeHtml(provider.email)}</strong>. ${window.editingProvider ? 'Save the changes to replace the old credentials.' : 'You can now add this provider.'}`;
     
     verifyBtn.disabled = true;
     verifyBtn.innerHTML = '<i class="fas fa-check"></i> Verified';
@@ -3801,7 +3840,8 @@ function resetVerificationState() {
     verifyBtn.disabled = false;
     verifyBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify Now';
     addProviderBtn.style.display = 'none';
-    cancelBtn.style.display = 'none';
+    // While editing, Cancel is the way out of edit mode, so keep it visible
+    cancelBtn.style.display = window.editingProvider ? 'block' : 'none';
     
     window.verifiedProvider = null;
     window.verificationToken = null;
@@ -3821,7 +3861,81 @@ function resetEmailProviderForm() {
     document.getElementById('smtpFields').style.display = 'none';
     document.getElementById('resendFields').style.display = 'none';
     document.getElementById('outlookFields').style.display = 'none';
+    exitProviderEditMode();
     resetVerificationState();
+}
+
+/**
+ * Edit a saved provider: reuse the add form, with the type locked and
+ * name/email filled in. The user enters a new key or password, it is
+ * verified with a test email, then the existing provider is updated in place.
+ */
+function editEmailProvider(providerId) {
+    if (localStorage.getItem('currentProcessingCSVId')) {
+        showNotification('Pause or finish the running campaign before editing a provider.', 'warning');
+        return;
+    }
+    const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
+    const provider = providers.find(p => String(p.id) === String(providerId));
+    if (!provider) {
+        showNotification('Could not find that provider. Refresh and try again.', 'error');
+        return;
+    }
+    const type = String(provider.type || '').toLowerCase();
+    if (!['smtp', 'resend', 'outlook'].includes(type)) {
+        showNotification(`Editing ${type || 'this'} providers isn't supported yet.`, 'warning');
+        return;
+    }
+
+    // Start from a clean form, then switch it into edit mode
+    resetEmailProviderForm();
+    window.editingProvider = { id: provider.id, type, name: provider.name, email: provider.email };
+
+    const typeSelect = document.getElementById('providerType');
+    typeSelect.value = type;
+    typeSelect.dispatchEvent(new Event('change'));
+    typeSelect.disabled = true;
+
+    const ids = {
+        smtp: ['smtpName', 'smtpEmail', 'smtpPassword', 'New Gmail app password'],
+        resend: ['resendName', 'resendEmail', 'resendApiKey', 'New API key (re_...)'],
+        outlook: ['outlookName', 'outlookEmail', 'outlookPassword', 'New Outlook app password']
+    }[type];
+    document.getElementById(ids[0]).value = provider.name || '';
+    document.getElementById(ids[1]).value = provider.email || '';
+    const secret = document.getElementById(ids[2]);
+    secret.value = '';
+    secret.dataset.addPlaceholder = secret.dataset.addPlaceholder || secret.placeholder;
+    secret.placeholder = ids[3];
+
+    const form = document.getElementById('emailProvidersForm');
+    form.classList.add('editing');
+    document.getElementById('providerFormTitle').textContent = `Edit ${provider.name}`;
+    document.getElementById('addProviderBtn').textContent = 'Save changes';
+    document.getElementById('cancelVerificationBtn').style.display = 'block';
+
+    document.querySelectorAll('.provider-card').forEach(card => {
+        card.classList.toggle('is-editing', String(card.dataset.providerId) === String(provider.id));
+    });
+
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    secret.focus({ preventScroll: true });
+}
+
+function exitProviderEditMode() {
+    window.editingProvider = null;
+    const typeSelect = document.getElementById('providerType');
+    if (typeSelect) typeSelect.disabled = false;
+    ['smtpPassword', 'resendApiKey', 'outlookPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.dataset.addPlaceholder) el.placeholder = el.dataset.addPlaceholder;
+    });
+    document.getElementById('emailProvidersForm')?.classList.remove('editing');
+    const title = document.getElementById('providerFormTitle');
+    if (title) title.textContent = 'Add a provider';
+    const addBtn = document.getElementById('addProviderBtn');
+    if (addBtn) addBtn.textContent = 'Add provider';
+    document.querySelectorAll('.provider-card.is-editing').forEach(card => card.classList.remove('is-editing'));
 }
 
 async function handleAddProvider() {
@@ -3838,11 +3952,12 @@ async function handleAddProvider() {
         return;
     }
     
+    const editing = window.editingProvider;
+
     // Show loading state
     const addBtn = document.getElementById('addProviderBtn');
-    const originalText = addBtn.textContent;
     addBtn.disabled = true;
-    addBtn.textContent = '⏳ Adding...';
+    addBtn.textContent = editing ? 'Saving...' : 'Adding...';
     
     // Prepare provider data for confirmation
     const providerData = {
@@ -3858,8 +3973,31 @@ async function handleAddProvider() {
         const token = getJwtToken();
         if (!token) {
             showNotification('Not logged in. Please login first.', 'error');
-            addBtn.disabled = false;
-            addBtn.textContent = originalText;
+            return;
+        }
+
+        if (editing) {
+            // Replace the saved credentials on the existing provider
+            const response = await fetch(`${API_BASE_URL}/email-providers/${editing.id}/credentials`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(providerData)
+            });
+            if (response.status === 404 || response.status === 405) {
+                // Backend is older than this frontend and has no edit endpoint yet
+                throw new Error('this server does not support editing yet. Cancel, then add it as a new provider instead.');
+            }
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `Failed to update provider (${response.status})`);
+            }
+            showNotification(`${verifiedProvider.name} updated. The new credentials are verified.`, 'success');
+            resetEmailProviderForm();
+            loadEmailProviders();
+            updateMailProviderStat();
             return;
         }
         
@@ -3902,11 +4040,11 @@ async function handleAddProvider() {
         
     } catch (error) {
         console.error('[DEBUG] Add provider error:', error);
-        showNotification('❌ Failed to add provider: ' + error.message, 'error');
+        showNotification((editing ? 'Failed to update provider: ' : 'Failed to add provider: ') + error.message, 'error');
     } finally {
-        // Reset button
+        // Reset button (label follows whether the form is still in edit mode)
         addBtn.disabled = false;
-        addBtn.textContent = originalText;
+        addBtn.textContent = window.editingProvider ? 'Save changes' : 'Add provider';
     }
 }
 
@@ -3915,9 +4053,9 @@ async function handleAddProvider() {
  * Closes the modal and resets the form
  */
 function handleCancelVerification() {
-    resetVerificationState();
+    const wasEditing = !!window.editingProvider;
     resetEmailProviderForm();
-    showNotification('Verification cancelled', 'info');
+    showNotification(wasEditing ? 'Edit cancelled. The saved credentials are unchanged.' : 'Verification cancelled', 'info');
 }
 
 function loadEmailProviders() {
@@ -4077,18 +4215,22 @@ function displayEmailProviders(providers, selectedEmailProviderId) {
     providersContainer.innerHTML = providers.map(provider => {
         const isDefault = String(provider.id) === String(selectedEmailProviderId);
         return `
-        <div class="provider-card ${isDefault ? 'default-provider' : ''}${campaignActive ? ' campaign-locked' : ''}" data-provider-id="${provider.id}" style="cursor: ${campaignActive ? 'not-allowed' : 'pointer'}; transition: all 0.3s ease; ${campaignActive ? 'opacity: 0.6; pointer-events: none;' : ''}" title="${campaignActive ? 'Campaign in progress - email provider is locked' : ''}">
+        <div class="provider-card ${isDefault ? 'default-provider' : ''}${campaignActive ? ' campaign-locked' : ''}" data-provider-id="${provider.id}" title="${campaignActive ? 'Campaign in progress - email provider is locked' : (isDefault ? 'Default provider' : 'Click to make this the default')}">
+            <div class="provider-type-icon" aria-hidden="true">${provider.type.slice(0, 2).toUpperCase()}</div>
             <div class="provider-info">
-                <p class="provider-name">${provider.name} (${provider.type.toUpperCase()})${isDefault ? ' ⭐' : ''}</p>
+                <p class="provider-name">${provider.name} <span class="provider-type mono">${provider.type.toUpperCase()}</span>${isDefault ? ' <span class="provider-badge"><i class="fas fa-star"></i> Default</span>' : ''}</p>
                 <p class="provider-email">${provider.email}</p>
-                ${campaignActive && isDefault ? '<p style="font-size: 12px; color: #10b981; margin-top: 4px;">🔒 Active in campaign</p>' : ''}
+                ${campaignActive && isDefault ? '<p class="provider-locked-note"><i class="fas fa-lock"></i> In use by the running campaign</p>' : ''}
             </div>
             <div class="provider-actions">
                 <div class="radio-wrapper">
                     <input type="radio" name="defaultProvider" value="${provider.id}" 
                            ${isDefault ? 'checked' : ''} ${campaignActive ? 'disabled' : ''}>
                 </div>
-                <button class="delete-btn" id="delete-provider-${provider.id}" onclick="deleteEmailProvider(${provider.id})" ${campaignActive ? 'disabled' : ''} style="${campaignActive ? 'opacity: 0.5; cursor: not-allowed;' : ''}">
+                <button type="button" class="edit-btn" id="edit-provider-${provider.id}" onclick="editEmailProvider(${provider.id})" ${campaignActive ? 'disabled' : ''} aria-label="Edit ${provider.name}" title="Edit name, email or credentials">
+                    <i class="fas fa-pen"></i>
+                </button>
+                <button class="delete-btn" id="delete-provider-${provider.id}" onclick="deleteEmailProvider(${provider.id})" ${campaignActive ? 'disabled' : ''} aria-label="Delete ${provider.name}">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
@@ -4105,13 +4247,13 @@ function displayEmailProviders(providers, selectedEmailProviderId) {
         // Add click handler to provider cards to set as default
         document.querySelectorAll('.provider-card').forEach(card => {
             card.addEventListener('click', (e) => {
-                // Don't trigger if clicking delete button
-                if (e.target.closest('.delete-btn')) {
+                // Don't trigger if clicking the edit or delete button
+                if (e.target.closest('.delete-btn, .edit-btn')) {
                     return;
                 }
-                // Find and click the radio button
+                // Find and click the radio button (nothing to do if it's already the default)
                 const radio = card.querySelector('input[name="defaultProvider"]');
-                if (radio && !radio.disabled) {
+                if (radio && !radio.disabled && !radio.checked) {
                     radio.checked = true;
                     radio.dispatchEvent(new Event('change', { bubbles: true }));
                 }
@@ -4129,8 +4271,8 @@ function displayEmailProviders(providers, selectedEmailProviderId) {
     if (campaignActive) {
         const lockMessage = document.createElement('div');
         lockMessage.id = 'campaignLockMessage';
-        lockMessage.style.cssText = 'background: #1a3a3a; border: 1px solid #10b981; padding: 12px; border-radius: 6px; margin-bottom: 16px; color: #10b981; font-size: 13px; display: flex; align-items: center; gap: 8px;';
-        lockMessage.innerHTML = '<i class="fas fa-lock"></i> <strong>Email providers are locked during campaign.</strong> Stop or complete the campaign to change providers.';
+        lockMessage.className = 'callout callout-info';
+        lockMessage.innerHTML = '<i class="fas fa-lock"></i><p><strong>Providers are locked while a campaign runs.</strong> Pause or finish the campaign to change them.</p>';
         providersContainer.parentElement.insertBefore(lockMessage, providersContainer);
     }
 }
@@ -4280,6 +4422,10 @@ async function setDefaultProvider(e) {
     }
     
     const selectedProviderId = e.target.value;
+    // Already the default: nothing changes, so no request and no toast
+    if (String(localStorage.getItem('selectedEmailProvider')) === String(selectedProviderId)) {
+        return;
+    }
     const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
     const selectedProvider = providers.find(p => String(p.id) === String(selectedProviderId));
     
@@ -4413,6 +4559,10 @@ function loadEmailSelectionPreferenceFromStorage() {
  * Save email selection preference to backend database
  */
 async function saveEmailSelectionPreferenceToBackend(preference) {
+    // Re-selecting the current option changes nothing: skip the request and the toast
+    if ((localStorage.getItem('emailSelectionPreference') || 'default') === preference) {
+        return;
+    }
     try {
         const token = getJwtToken();
         if (!token) {
@@ -4756,7 +4906,7 @@ function restoreCampaignStateOnReload() {
         if (timerDisplay && campaignElapsedTime > 0) {
             const seconds = Math.floor(campaignElapsedTime / 1000);
             const milliseconds = Math.floor((campaignElapsedTime % 1000) / 100);
-            timerDisplay.textContent = `⏸️ ${seconds}.${milliseconds}s (paused)`;
+            timerDisplay.textContent = `${seconds}.${milliseconds}s · paused`;
         }
     }
     
@@ -4765,7 +4915,7 @@ function restoreCampaignStateOnReload() {
         if (startBtn) startBtn.style.display = 'inline-flex';
         if (pauseBtn) pauseBtn.style.display = 'none';
         if (campaignStatus) {
-            campaignStatus.textContent = `⏸️ Paused at row ${pausedRow}`;
+            campaignStatus.textContent = `Paused at row ${pausedRow}`;
             campaignStatus.className = 'campaign-status paused';
         }
     } else {
@@ -4994,31 +5144,6 @@ function saveCurrentSessionLog(message, type) {
 
 /* ============================== EMAIL SELECTION ============================== */
 
-function showEmailSelectionModal() {
-    const emailProviders = JSON.parse(localStorage.getItem('emailProviders') || '[]');
-    const listContainer = document.getElementById('emailProvidersList');
-    
-    // Clear previous content
-    listContainer.innerHTML = '';
-    
-    // Create radio options for each provider
-    emailProviders.forEach((provider, index) => {
-        const label = document.createElement('label');
-        label.className = 'email-option';
-        label.innerHTML = `
-            <input type="radio" name="campaignEmail" value="${provider.id}" ${index === 0 ? 'checked' : ''}>
-            <div class="email-option-content">
-                <span class="email-name">${provider.name} (${provider.type.toUpperCase()})</span>
-            </div>
-        `;
-        listContainer.appendChild(label);
-    });
-    
-    // Show modal
-    document.getElementById('emailSelectionOverlay').style.display = 'block';
-    document.getElementById('emailSelectionModal').style.display = 'block';
-}
-
 /**
  * Send campaign CSV file to backend for processing and queuing
  * @param {File} csvFile - The CSV file to send
@@ -5142,37 +5267,6 @@ function proceedWithCampaignStart() {
     console.log('[DEBUG] Subject:', subject ? 'Present' : 'MISSING');
     console.log('[DEBUG] Body:', body ? 'Present' : 'MISSING');
     console.log('[DEBUG] Selected Email Provider ID:', selectedEmailProviderId);
-    
-    // Check email selection preference - prompt if needed
-    const emailSelectionPref = localStorage.getItem('emailSelectionPreference') || 'default';
-    if (emailSelectionPref === 'prompt') {
-        // Get list of available providers
-        const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
-        
-        if (providers.length === 0) {
-            showNotification('❌ No email providers available. Please add and configure an email provider first.', 'error');
-            return;
-        }
-        
-        if (providers.length === 1) {
-            // Only one provider - auto-select it
-            selectedEmailProviderId = String(providers[0].id);
-            localStorage.setItem('selectedEmailProvider', selectedEmailProviderId);
-        } else if (providers.length > 1) {
-            // Multiple providers - show modal for selection
-            showEmailProviderSelectionModal(() => {
-                // Callback: after user selects provider, resume campaign start
-                const newSelectedId = localStorage.getItem('selectedEmailProvider');
-                if (newSelectedId) {
-                    selectedEmailProviderId = newSelectedId;
-                    // Re-call proceedWithCampaignStart to continue with selected provider
-                    // But first, remove the preference check to avoid infinite loop
-                    continueCampaignStart(subject, body, selectedEmailProviderId);
-                }
-            });
-            return; // Exit here, modal will handle the flow
-        }
-    }
     
     // Continue with normal campaign start
     continueCampaignStart(subject, body, selectedEmailProviderId);
@@ -5527,10 +5621,13 @@ function proceedWithCampaignResume() {
 }
 
 /**
- * Show modal to select email provider for campaign
+ * Show modal to select email provider for campaign.
+ * onSelectCallback(providerId) runs after the user confirms; nothing runs on cancel.
  */
-function showEmailProviderSelectionModal(onSelectCallback) {
-    const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
+function showEmailProviderSelectionModal(onSelectCallback, providerList) {
+    const providers = Array.isArray(providerList) && providerList.length
+        ? providerList
+        : JSON.parse(localStorage.getItem('emailProviders') || '[]');
     
     if (providers.length === 0) {
         showNotification('No email providers available', 'error');
@@ -5539,92 +5636,74 @@ function showEmailProviderSelectionModal(onSelectCallback) {
     
     const modal = document.getElementById('emailSelectionModal');
     const overlay = document.getElementById('emailSelectionOverlay');
-    if (!modal || !overlay) {
+    const providersList = document.getElementById('emailProvidersList');
+    const confirmBtn = document.getElementById('confirmEmailSelectionBtn');
+    if (!modal || !overlay || !providersList || !confirmBtn) {
         console.error('[ERROR] Email selection modal elements not found!');
         return;
     }
     
-    const providersList = document.getElementById('emailProvidersList');
     const currentSelected = localStorage.getItem('selectedEmailProvider');
+    const hasCurrent = providers.some(p => String(p.id) === String(currentSelected));
     
-    // Populate providers list with radio buttons
-    providersList.innerHTML = providers.map(provider => `
-        <div class="email-provider-option" style="padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 0.75rem; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center;">
-            <input type="radio" name="emailProviderSelection" value="${provider.id}" 
-                   style="margin-right: 0.75rem; cursor: pointer;" 
-                   ${String(provider.id) === String(currentSelected) ? 'checked' : ''}>
-            <div style="flex: 1;">
-                <div style="font-weight: 500; color: #1f2937;">${provider.name}</div>
-                <div style="font-size: 0.875rem; color: #6b7280;">${provider.email}</div>
+    providersList.innerHTML = providers.map((provider, index) => {
+        const checked = hasCurrent ? String(provider.id) === String(currentSelected) : index === 0;
+        return `
+        <label class="email-provider-option">
+            <input type="radio" name="emailProviderSelection" value="${provider.id}" ${checked ? 'checked' : ''}>
+            <div class="email-option-content">
+                <div class="email-name">${escapeHtml(provider.name || '')} <span class="provider-type mono">${escapeHtml(String(provider.type || '').toUpperCase())}</span></div>
+                <div class="email-address">${escapeHtml(provider.email || '')}</div>
             </div>
-        </div>
-    `).join('');
+        </label>`;
+    }).join('');
     
-    // Make provider options clickable
-    const options = providersList.querySelectorAll('.email-provider-option');
-    options.forEach(option => {
-        option.addEventListener('click', () => {
-            const radio = option.querySelector('input[type="radio"]');
-            if (radio) {
-                radio.checked = true;
-            }
-        });
-    });
+    window.emailProviderSelectionCallback = onSelectCallback || null;
     
-    // Show modal
+    confirmBtn.onclick = () => {
+        const selected = providersList.querySelector('input[name="emailProviderSelection"]:checked');
+        if (!selected) {
+            showNotification('Please select an email provider', 'warning');
+            return;
+        }
+        const providerId = selected.value;
+        localStorage.setItem('selectedEmailProvider', providerId);
+        const callback = window.emailProviderSelectionCallback;
+        closeEmailSelectionModal();
+        if (callback) callback(providerId);
+    };
+    overlay.onclick = cancelEmailSelection;
+    
+    modal.style.display = '';
+    overlay.style.display = '';
     modal.classList.add('active');
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
-    
-    // Handle confirm button
-    const confirmBtn = document.getElementById('confirmEmailSelectionBtn');
-    if (confirmBtn) {
-        confirmBtn.onclick = () => {
-            const selected = document.querySelector('input[name="emailProviderSelection"]:checked');
-            if (selected) {
-                const providerId = selected.value;
-                localStorage.setItem('selectedEmailProvider', providerId);
-                closeEmailSelectionModal();
-                if (onSelectCallback) {
-                    onSelectCallback(providerId);
-                }
-                proceedWithCampaignStart();
-            } else {
-                showNotification('Please select an email provider', 'warning');
-            }
-        };
-    }
+    (providersList.querySelector('input:checked') || confirmBtn).focus();
 }
 
 function closeEmailSelectionModal() {
     const modal = document.getElementById('emailSelectionModal');
     const overlay = document.getElementById('emailSelectionOverlay');
-    if (modal) modal.classList.remove('active');
-    if (overlay) overlay.classList.remove('active');
-    document.body.style.overflow = 'auto';
-}
-
-/**
- * Cancel email provider selection
- */
-function cancelEmailSelection() {
-    const modal = document.getElementById('emailSelectionModal');
-    const overlay = document.getElementById('emailSelectionOverlay');
-    if (modal) modal.style.display = 'none';
-    if (overlay) overlay.style.display = 'none';
+    modal?.classList.remove('active');
+    overlay?.classList.remove('active');
+    document.body.style.overflow = '';
     window.emailProviderSelectionCallback = null;
 }
 
 /**
- * Confirm email provider selection (called from button)
+ * Cancel email provider selection (campaign is not started)
  */
-function confirmEmailSelection() {
-    const modal = document.getElementById('emailSelectionModal');
-    const confirmBtn = modal?.querySelector('.btn-primary');
-    if (confirmBtn) {
-        confirmBtn.click();
-    }
+function cancelEmailSelection() {
+    closeEmailSelectionModal();
 }
+
+// Escape closes the provider picker
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('emailSelectionModal')?.classList.contains('active')) {
+        cancelEmailSelection();
+    }
+});
 
 /**
  * Send campaign to backend API

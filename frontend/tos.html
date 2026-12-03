@@ -9,65 +9,52 @@
     <link rel="icon" type="image/png" sizes="16x16" href="../public/favicon-16x16.png">
     <link rel="apple-touch-icon" href="../public/apple-touch-icon.png">
     <link rel="manifest" href="../public/site.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/index.css">
-    <link rel="stylesheet" href="css/mobile-nav.css">
-    <link rel="stylesheet" href="css/static-pages.css">
+    <link rel="stylesheet" href="css/styles.css?v=20261203a">
+    <link rel="stylesheet" href="css/index.css?v=20261203a">
 </head>
 <body class="landing-page">
-    <!-- Mobile Navigation -->
-    <nav class="mobile-navbar">
-        <a href="index.html" class="mobile-logo">
-            <img src="../public/logo.png" alt="SendFlow Logo" class="navbar-logo">
-        </a>
-        <button class="mobile-menu-btn" id="mobileMenuBtn">
-            <i class="fas fa-bars"></i>
-        </button>
-    </nav>
+    <a href="#main" class="skip-link">Skip to content</a>
 
-    <!-- Mobile Menu Overlay -->
-    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
-
-    <!-- Mobile Menu Panel -->
-    <nav class="mobile-menu-panel" id="mobileMenuPanel">
-        <ul class="mobile-menu-items">
-            <li class="mobile-menu-item">
-                <a href="index.html" class="mobile-menu-link">Home</a>
-            </li>
-            <li class="mobile-menu-item">
-                <a href="index.html#how-it-works" class="mobile-menu-link">How It Works</a>
-            </li>
-            <li class="mobile-menu-item">
-                <a href="tos.html" class="mobile-menu-link">Terms</a>
-            </li>
-            <li class="mobile-menu-item">
-                <a href="privacy.html" class="mobile-menu-link">Privacy</a>
-            </li>
-            <li class="mobile-menu-item">
-                <button class="mobile-cta-btn" onclick="window.location.href='auth.html'">Get Started</button>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Desktop Navigation -->
-    <nav class="navbar navbar-landing">
-        <div class="navbar-container">
-            <a href="index.html" class="navbar-brand-link">
-                <div class="navbar-brand">
-                    <img src="../public/logo.png" alt="SendFlow Logo" class="navbar-logo">
-                </div>
+    <!-- Header -->
+    <header class="site-header">
+        <nav class="site-nav container" aria-label="Main">
+            <a href="index.html" class="brand" aria-label="SendFlow home">
+                <img src="../public/android-chrome-192x192.png" alt="" class="brand-mark" width="28" height="28">
+                <span class="brand-name">SendFlow</span>
             </a>
-            <ul class="nav-menu">
-                <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="index.html#how-it-works" class="nav-link">How It Works</a></li>
-                <li><a href="tos.html" class="nav-link">Terms</a></li>
-                <li><a href="privacy.html" class="nav-link">Privacy</a></li>
-                <li><a href="auth.html" class="nav-link nav-link-login">Get Started</a></li>
+            <ul class="site-links">
+                <li><a href="index.html#features">Features</a></li>
+                <li><a href="how-it-works.html">How it works</a></li>
+                <li><a href="index.html#stack">Stack</a></li>
+                <li><a href="https://github.com/Tanishktewetia/sendflow" target="_blank" rel="noopener">GitHub</a></li>
             </ul>
+            <div class="site-actions">
+                <a href="auth.html" class="btn btn-ghost btn-sm">Sign in</a>
+                <a href="auth.html?mode=register" class="btn btn-primary btn-sm">Get started</a>
+            </div>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenuPanel">
+                <i class="fas fa-bars" aria-hidden="true"></i>
+            </button>
+        </nav>
+    </header>
+
+    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+    <nav class="mobile-menu-panel" id="mobileMenuPanel" aria-label="Mobile">
+        <a href="index.html#features">Features</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="index.html#stack">Stack</a>
+        <a href="tos.html" aria-current="page">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <div class="mobile-menu-actions">
+            <a href="auth.html" class="btn btn-secondary btn-block">Sign in</a>
+            <a href="auth.html?mode=register" class="btn btn-primary btn-block">Get started</a>
         </div>
     </nav>
 
+    <main id="main">
     <!-- Content -->
     <div class="static-page-container">
         <h1>Terms of Service</h1>
@@ -117,43 +104,54 @@
         </section>
     </div>
 
+    </main>
+
     <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-section">
-                <h4>SendFlow</h4>
-                <p>Professional bulk email platform for modern teams.</p>
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="brand">
+                    <img src="../public/android-chrome-192x192.png" alt="" class="brand-mark" width="28" height="28">
+                    <span class="brand-name">SendFlow</span>
+                </a>
+                <p>Bulk email campaigns from a CSV, with live logs.</p>
             </div>
-            <div class="footer-section">
-                <h4>Links</h4>
+            <div>
+                <h4>Product</h4>
                 <ul>
-                    <li><a href="index.html">Home</a></li>
-                    <li><a href="index.html#how-it-works">How It Works</a></li>
-                    <li><a href="tos.html">Terms</a></li>
-                    <li><a href="privacy.html">Privacy</a></li>
+                    <li><a href="index.html#features">Features</a></li>
+                    <li><a href="how-it-works.html">How it works</a></li>
+                    <li><a href="auth.html">Sign in</a></li>
                 </ul>
             </div>
-            <div class="footer-section">
+            <div>
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="tos.html">Terms of Service</a></li>
+                    <li><a href="privacy.html">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div>
                 <h4>Creator</h4>
-                <p><strong>Tanishk</strong></p>
-                <p><a href="mailto:tanishktewetia@gmail.com">tanishktewetia@gmail.com</a></p>
-                <p><a href="https://tanishkchoudhary.me" target="_blank">tanishkchoudhary.me</a></p>
+                <ul>
+                    <li>Tanishk</li>
+                    <li><a href="https://tanishkchoudhary.me" target="_blank" rel="noopener">tanishkchoudhary.me</a></li>
+                    <li><a href="mailto:tanishktewetia@gmail.com">tanishktewetia@gmail.com</a></li>
+                </ul>
             </div>
         </div>
-        <div class="footer-bottom">
-            <p>&copy; 2026 SendFlow. All rights reserved.</p>
+        <div class="container footer-bottom">
+            <p>&copy; 2026 SendFlow</p>
+            <p class="mono">Built with Spring Boot + vanilla JS</p>
         </div>
     </footer>
-    
-    <!-- Authentication Check -->
+
     <script src="js/api-config.js"></script>
     <script>
-        // If user is already authenticated, redirect to app
         if (typeof isAuthenticated === 'function' && isAuthenticated()) {
-            window.location.href = 'app.html';
+            window.location.replace('app.html');
         }
     </script>
-    
     <script src="js/index.js"></script>
 </body>
 </html>

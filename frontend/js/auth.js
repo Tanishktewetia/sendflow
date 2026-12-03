@@ -733,7 +733,14 @@ function showNotification(message, type = 'info', duration = 4000) {
         window.authNotificationTimeoutId = null;
     }
 
-    notif.textContent = message;
+    const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', warning: 'fa-triangle-exclamation', info: 'fa-circle-info' };
+    const icon = document.createElement('i');
+    icon.className = `fas ${icons[type] || icons.info} toast-icon`;
+    icon.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.className = 'toast-text';
+    text.textContent = String(message ?? '').replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, '').trim();
+    notif.replaceChildren(icon, text);
     notif.classList.remove('type-success', 'type-error', 'type-warning', 'type-info');
     notif.classList.add(`type-${type}`);
     notif.classList.add('show');

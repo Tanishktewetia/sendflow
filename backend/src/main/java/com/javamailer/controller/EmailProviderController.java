@@ -160,6 +160,47 @@ public class EmailProviderController {
     }
     
     /**
+     * Replace a provider's credentials (for example a new Resend API key).
+     * The frontend first verifies them with /verify/{type}, which sends a test email
+     * and returns a verificationToken, then calls this with the same body shape as /confirm.
+     * PUT /api/email-providers/{providerId}/credentials
+     */
+    @PutMapping("/{providerId}/credentials")
+    public ResponseEntity<?> updateProviderCredentials(@PathVariable Long providerId,
+                                                       @RequestBody Map<String, Object> request,
+                                                       Authentication authentication) {
+        try {
+            JwtUserDetails userDetails = (JwtUserDetails) authentication.getDetails();
+            Long userId = userDetails.getUserId();
+
+            Object configObj = request.get("encryptedConfig");
+            if (!(configObj instanceof Map)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "New credentials are required"));
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> rawConfig = (Map<String, Object>) configObj;
+
+            EmailProvider provider = emailProviderService.updateVerifiedProviderCredentials(
+                    providerId, userId,
+                    (String) request.get("displayName"),
+                    (String) request.get("fromEmail"),
+                    (String) request.get("fromName"),
+                    rawConfig,
+                    (String) request.get("verificationToken"));
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("message", "Email provider updated and verified");
+            response.put("providerId", provider.getId());
+            response.put("isVerified", provider.getIsVerified());
+            return ResponseEntity.ok(response);
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
      * Verify email provider credentials by sending test email
      * POST /api/email-providers/verify
      * Request body: { type, name, email, credentials }
