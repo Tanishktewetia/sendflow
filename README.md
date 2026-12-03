@@ -1,4 +1,6 @@
-# SendFlow (Java Mailer)
+# SendFlow
+
+**Live demo:** [sendflow-delta.vercel.app](https://sendflow-delta.vercel.app)
 
 A full-stack bulk email campaign platform with CSV upload, queue-based execution, campaign runtime logs, dashboard stats, and provider-based sending.
 
