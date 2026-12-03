@@ -3798,7 +3798,7 @@ function showVerificationSuccess(provider) {
     
     statusDiv.style.display = 'block';
     statusDiv.className = 'verification-status verified';
-    statusMessage.innerHTML = `✅ Verified - Test email sent to <strong>${provider.email}</strong>. You can now add this provider.`;
+    statusMessage.innerHTML = `✅ Verified - Test email sent to <strong>${escapeHtml(provider.email)}</strong>. ${window.editingProvider ? 'Save the changes to replace the old credentials.' : 'You can now add this provider.'}`;
     
     verifyBtn.disabled = true;
     verifyBtn.innerHTML = '<i class="fas fa-check"></i> Verified';
@@ -3840,7 +3840,8 @@ function resetVerificationState() {
     verifyBtn.disabled = false;
     verifyBtn.innerHTML = '<i class="fas fa-check-circle"></i> Verify Now';
     addProviderBtn.style.display = 'none';
-    cancelBtn.style.display = 'none';
+    // While editing, Cancel is the way out of edit mode, so keep it visible
+    cancelBtn.style.display = window.editingProvider ? 'block' : 'none';
     
     window.verifiedProvider = null;
     window.verificationToken = null;
@@ -3860,7 +3861,81 @@ function resetEmailProviderForm() {
     document.getElementById('smtpFields').style.display = 'none';
     document.getElementById('resendFields').style.display = 'none';
     document.getElementById('outlookFields').style.display = 'none';
+    exitProviderEditMode();
     resetVerificationState();
+}
+
+/**
+ * Edit a saved provider: reuse the add form, with the type locked and
+ * name/email filled in. The user enters a new key or password, it is
+ * verified with a test email, then the existing provider is updated in place.
+ */
+function editEmailProvider(providerId) {
+    if (localStorage.getItem('currentProcessingCSVId')) {
+        showNotification('Pause or finish the running campaign before editing a provider.', 'warning');
+        return;
+    }
+    const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
+    const provider = providers.find(p => String(p.id) === String(providerId));
+    if (!provider) {
+        showNotification('Could not find that provider. Refresh and try again.', 'error');
+        return;
+    }
+    const type = String(provider.type || '').toLowerCase();
+    if (!['smtp', 'resend', 'outlook'].includes(type)) {
+        showNotification(`Editing ${type || 'this'} providers isn't supported yet.`, 'warning');
+        return;
+    }
+
+    // Start from a clean form, then switch it into edit mode
+    resetEmailProviderForm();
+    window.editingProvider = { id: provider.id, type, name: provider.name, email: provider.email };
+
+    const typeSelect = document.getElementById('providerType');
+    typeSelect.value = type;
+    typeSelect.dispatchEvent(new Event('change'));
+    typeSelect.disabled = true;
+
+    const ids = {
+        smtp: ['smtpName', 'smtpEmail', 'smtpPassword', 'New Gmail app password'],
+        resend: ['resendName', 'resendEmail', 'resendApiKey', 'New API key (re_...)'],
+        outlook: ['outlookName', 'outlookEmail', 'outlookPassword', 'New Outlook app password']
+    }[type];
+    document.getElementById(ids[0]).value = provider.name || '';
+    document.getElementById(ids[1]).value = provider.email || '';
+    const secret = document.getElementById(ids[2]);
+    secret.value = '';
+    secret.dataset.addPlaceholder = secret.dataset.addPlaceholder || secret.placeholder;
+    secret.placeholder = ids[3];
+
+    const form = document.getElementById('emailProvidersForm');
+    form.classList.add('editing');
+    document.getElementById('providerFormTitle').textContent = `Edit ${provider.name}`;
+    document.getElementById('addProviderBtn').textContent = 'Save changes';
+    document.getElementById('cancelVerificationBtn').style.display = 'block';
+
+    document.querySelectorAll('.provider-card').forEach(card => {
+        card.classList.toggle('is-editing', String(card.dataset.providerId) === String(provider.id));
+    });
+
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    secret.focus({ preventScroll: true });
+}
+
+function exitProviderEditMode() {
+    window.editingProvider = null;
+    const typeSelect = document.getElementById('providerType');
+    if (typeSelect) typeSelect.disabled = false;
+    ['smtpPassword', 'resendApiKey', 'outlookPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.dataset.addPlaceholder) el.placeholder = el.dataset.addPlaceholder;
+    });
+    document.getElementById('emailProvidersForm')?.classList.remove('editing');
+    const title = document.getElementById('providerFormTitle');
+    if (title) title.textContent = 'Add a provider';
+    const addBtn = document.getElementById('addProviderBtn');
+    if (addBtn) addBtn.textContent = 'Add provider';
+    document.querySelectorAll('.provider-card.is-editing').forEach(card => card.classList.remove('is-editing'));
 }
 
 async function handleAddProvider() {
@@ -3877,11 +3952,12 @@ async function handleAddProvider() {
         return;
     }
     
+    const editing = window.editingProvider;
+
     // Show loading state
     const addBtn = document.getElementById('addProviderBtn');
-    const originalText = addBtn.textContent;
     addBtn.disabled = true;
-    addBtn.textContent = '⏳ Adding...';
+    addBtn.textContent = editing ? 'Saving...' : 'Adding...';
     
     // Prepare provider data for confirmation
     const providerData = {
@@ -3897,8 +3973,31 @@ async function handleAddProvider() {
         const token = getJwtToken();
         if (!token) {
             showNotification('Not logged in. Please login first.', 'error');
-            addBtn.disabled = false;
-            addBtn.textContent = originalText;
+            return;
+        }
+
+        if (editing) {
+            // Replace the saved credentials on the existing provider
+            const response = await fetch(`${API_BASE_URL}/email-providers/${editing.id}/credentials`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(providerData)
+            });
+            if (response.status === 404 || response.status === 405) {
+                // Backend is older than this frontend and has no edit endpoint yet
+                throw new Error('this server does not support editing yet. Cancel, then add it as a new provider instead.');
+            }
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `Failed to update provider (${response.status})`);
+            }
+            showNotification(`${verifiedProvider.name} updated. The new credentials are verified.`, 'success');
+            resetEmailProviderForm();
+            loadEmailProviders();
+            updateMailProviderStat();
             return;
         }
         
@@ -3941,11 +4040,11 @@ async function handleAddProvider() {
         
     } catch (error) {
         console.error('[DEBUG] Add provider error:', error);
-        showNotification('❌ Failed to add provider: ' + error.message, 'error');
+        showNotification((editing ? 'Failed to update provider: ' : 'Failed to add provider: ') + error.message, 'error');
     } finally {
-        // Reset button
+        // Reset button (label follows whether the form is still in edit mode)
         addBtn.disabled = false;
-        addBtn.textContent = originalText;
+        addBtn.textContent = window.editingProvider ? 'Save changes' : 'Add provider';
     }
 }
 
@@ -3954,9 +4053,9 @@ async function handleAddProvider() {
  * Closes the modal and resets the form
  */
 function handleCancelVerification() {
-    resetVerificationState();
+    const wasEditing = !!window.editingProvider;
     resetEmailProviderForm();
-    showNotification('Verification cancelled', 'info');
+    showNotification(wasEditing ? 'Edit cancelled. The saved credentials are unchanged.' : 'Verification cancelled', 'info');
 }
 
 function loadEmailProviders() {
@@ -4116,18 +4215,22 @@ function displayEmailProviders(providers, selectedEmailProviderId) {
     providersContainer.innerHTML = providers.map(provider => {
         const isDefault = String(provider.id) === String(selectedEmailProviderId);
         return `
-        <div class="provider-card ${isDefault ? 'default-provider' : ''}${campaignActive ? ' campaign-locked' : ''}" data-provider-id="${provider.id}" style="cursor: ${campaignActive ? 'not-allowed' : 'pointer'}; transition: all 0.3s ease; ${campaignActive ? 'opacity: 0.6; pointer-events: none;' : ''}" title="${campaignActive ? 'Campaign in progress - email provider is locked' : ''}">
+        <div class="provider-card ${isDefault ? 'default-provider' : ''}${campaignActive ? ' campaign-locked' : ''}" data-provider-id="${provider.id}" title="${campaignActive ? 'Campaign in progress - email provider is locked' : (isDefault ? 'Default provider' : 'Click to make this the default')}">
+            <div class="provider-type-icon" aria-hidden="true">${provider.type.slice(0, 2).toUpperCase()}</div>
             <div class="provider-info">
-                <p class="provider-name">${provider.name} (${provider.type.toUpperCase()})${isDefault ? ' ⭐' : ''}</p>
+                <p class="provider-name">${provider.name} <span class="provider-type mono">${provider.type.toUpperCase()}</span>${isDefault ? ' <span class="provider-badge"><i class="fas fa-star"></i> Default</span>' : ''}</p>
                 <p class="provider-email">${provider.email}</p>
-                ${campaignActive && isDefault ? '<p style="font-size: 12px; color: #10b981; margin-top: 4px;">🔒 Active in campaign</p>' : ''}
+                ${campaignActive && isDefault ? '<p class="provider-locked-note"><i class="fas fa-lock"></i> In use by the running campaign</p>' : ''}
             </div>
             <div class="provider-actions">
                 <div class="radio-wrapper">
                     <input type="radio" name="defaultProvider" value="${provider.id}" 
                            ${isDefault ? 'checked' : ''} ${campaignActive ? 'disabled' : ''}>
                 </div>
-                <button class="delete-btn" id="delete-provider-${provider.id}" onclick="deleteEmailProvider(${provider.id})" ${campaignActive ? 'disabled' : ''} style="${campaignActive ? 'opacity: 0.5; cursor: not-allowed;' : ''}">
+                <button type="button" class="edit-btn" id="edit-provider-${provider.id}" onclick="editEmailProvider(${provider.id})" ${campaignActive ? 'disabled' : ''} aria-label="Edit ${provider.name}" title="Edit name, email or credentials">
+                    <i class="fas fa-pen"></i>
+                </button>
+                <button class="delete-btn" id="delete-provider-${provider.id}" onclick="deleteEmailProvider(${provider.id})" ${campaignActive ? 'disabled' : ''} aria-label="Delete ${provider.name}">
                     <i class="fas fa-trash"></i>
                 </button>
             </div>
