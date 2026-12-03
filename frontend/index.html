@@ -4,184 +4,327 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SendFlow - Bulk Email Platform</title>
+    <meta name="description" content="SendFlow runs bulk email campaigns from a CSV: personalize with merge tags, send through your own SMTP, Resend or Outlook account, and watch every row in a live log.">
+    <meta name="theme-color" content="#08090a">
     <link rel="icon" type="image/x-icon" href="../public/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="../public/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="../public/favicon-16x16.png">
     <link rel="apple-touch-icon" href="../public/apple-touch-icon.png">
     <link rel="manifest" href="../public/site.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/index.css">
-    <link rel="stylesheet" href="css/mobile-nav.css">
-</head>
-<body class="landing-page">
-    <!-- Mobile Navigation -->
-    <nav class="mobile-navbar">
-        <a href="index.html" class="mobile-logo">
-            <img src="../public/logo.png" alt="SendFlow Logo" class="navbar-logo">
-        </a>
-        <button class="mobile-menu-btn" id="mobileMenuBtn">
-            <i class="fas fa-bars"></i>
-        </button>
-    </nav>
+    <link rel="stylesheet" href="css/styles.css?v=20261203a">
+    <link rel="stylesheet" href="css/index.css?v=20261203a">
 
-    <!-- Mobile Menu Overlay -->
-    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
-
-    <!-- Mobile Menu Panel -->
-    <nav class="mobile-menu-panel" id="mobileMenuPanel">
-        <ul class="mobile-menu-items">
-            <li class="mobile-menu-item">
-                <a href="index.html" class="mobile-menu-link active">Home</a>
-            </li>
-            <li class="mobile-menu-item">
-                <a href="how-it-works.html" class="mobile-menu-link">How It Works</a>
-            </li>
-            <li class="mobile-menu-item">
-                <a href="tos.html" class="mobile-menu-link">Terms</a>
-            </li>
-            <li class="mobile-menu-item">
-                <a href="privacy.html" class="mobile-menu-link">Privacy</a>
-            </li>
-            <li class="mobile-menu-item">
-                <button class="mobile-cta-btn" onclick="window.location.href='auth.html'">Get Started</button>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Desktop Navigation -->
-    <nav class="navbar navbar-landing">
-        <div class="navbar-container">
-            <a href="index.html" class="navbar-brand-link">
-                <div class="navbar-brand">
-                    <img src="../public/logo.png" alt="SendFlow Logo" class="navbar-logo">
-                </div>
-            </a>
-            <button class="hamburger" id="hamburgerBtn">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <ul class="nav-menu" id="navMenu">
-                <li><a href="index.html" class="nav-link">Home</a></li>
-                <li><a href="how-it-works.html" class="nav-link">How It Works</a></li>
-                <li><a href="tos.html" class="nav-link">Terms</a></li>
-                <li><a href="privacy.html" class="nav-link">Privacy</a></li>
-                <li><a href="auth.html" class="nav-link nav-link-login">Get Started</a></li>
-            </ul>
-        </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <div class="hero">
-        <div class="hero-content">
-            <h1>Send Bulk Emails<br>with Complete Control</h1>
-            <p>Upload your contact list, compose personalized emails, and launch campaigns instantly. Real-time analytics included.</p>
-            <div class="hero-cta">
-                <a href="auth.html" class="btn btn-primary btn-large">Get Started Free</a>
-                <a href="how-it-works.html" class="btn btn-secondary btn-large">Learn More</a>
-            </div>
-        </div>
-        <div class="hero-stats">
-            <div class="stat stat-card">
-                <div class="stat-number">100K+</div>
-                <div class="stat-label">Emails Sent</div>
-            </div>
-            <div class="stat stat-card">
-                <div class="stat-number">99.9%</div>
-                <div class="stat-label">Delivery Rate</div>
-            </div>
-            <div class="stat stat-card">
-                <div class="stat-number">24/7</div>
-                <div class="stat-label">Support</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Features Section -->
-    <section class="features">
-        <div class="container-landing">
-            <h2>Powerful Features</h2>
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon"><i class="fas fa-file-upload"></i></div>
-                    <div class="feature-title">Easy Uploads</div>
-                    <p>Import CSV files with your contact list. Drag and drop or click to select.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><i class="fas fa-pen-fancy"></i></div>
-                    <div class="feature-title">Smart Composer</div>
-                    <p>Create personalized emails with {{name}}, {{company}}, and custom tags.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><i class="fas fa-rocket"></i></div>
-                    <div class="feature-title">Send Instantly</div>
-                    <p>Send to all recipients or specify a custom range. Full control over campaigns.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
-                    <div class="feature-title">Live Analytics</div>
-                    <p>Track sent, failed, pending, and success rates in real-time.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><i class="fas fa-plug"></i></div>
-                    <div class="feature-title">Integrations</div>
-                    <p>SMTP, Resend, and more. Connect your favorite email service.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon"><i class="fas fa-lock"></i></div>
-                    <div class="feature-title">Secure & Reliable</div>
-                    <p>Enterprise-grade security with 99.9% uptime guarantee.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- CTA Section -->
-    <section class="cta cta-dark">
-        <h2>Ready to Send Campaigns?</h2>
-        <p>Join teams worldwide sending better emails</p>
-        <a href="auth.html" class="btn btn-cta btn-large">Get Started</a>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-section">
-                <h4>SendFlow</h4>
-                <p>Professional bulk email platform for modern teams.</p>
-            </div>
-            <div class="footer-section">
-                <h4>Links</h4>
-                <ul>
-                    <li><a href="index.html">Home</a></li>
-                    <li><a href="how-it-works.html">How It Works</a></li>
-                    <li><a href="tos.html">Terms</a></li>
-                    <li><a href="privacy.html">Privacy</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h4>Creator</h4>
-                <p><strong>Tanishk</strong></p>
-                <p><a href="mailto:tanishktewetia@gmail.com">tanishktewetia@gmail.com</a></p>
-                <p><a href="https://tanishkchoudhary.me" target="_blank">tanishkchoudhary.me</a></p>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p>&copy; 2026 SendFlow. All rights reserved.</p>
-        </div>
-    </footer>
-
-    <!-- Authentication & API Config -->
+    <!-- If user is already authenticated, go straight to the app -->
     <script src="js/api-config.js"></script>
-    
-    <!-- Check if user is already logged in from landing page - redirect to app -->
     <script>
-        // If user is already authenticated, redirect to app
         if (typeof isAuthenticated === 'function' && isAuthenticated()) {
-            window.location.href = 'app.html';
+            window.location.replace('app.html');
         }
     </script>
+</head>
+<body class="landing-page">
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    <!-- Header -->
+    <header class="site-header">
+        <nav class="site-nav container" aria-label="Main">
+            <a href="index.html" class="brand" aria-label="SendFlow home">
+                <img src="../public/android-chrome-192x192.png" alt="" class="brand-mark" width="28" height="28">
+                <span class="brand-name">SendFlow</span>
+            </a>
+            <ul class="site-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="how-it-works.html">How it works</a></li>
+                <li><a href="#stack">Stack</a></li>
+                <li><a href="https://github.com/Tanishktewetia/sendflow" target="_blank" rel="noopener">GitHub</a></li>
+            </ul>
+            <div class="site-actions">
+                <a href="auth.html" class="btn btn-ghost btn-sm">Sign in</a>
+                <a href="auth.html?mode=register" class="btn btn-primary btn-sm">Get started</a>
+            </div>
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenuPanel">
+                <i class="fas fa-bars" aria-hidden="true"></i>
+            </button>
+        </nav>
+    </header>
+
+    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+    <nav class="mobile-menu-panel" id="mobileMenuPanel" aria-label="Mobile">
+        <a href="#features">Features</a>
+        <a href="how-it-works.html">How it works</a>
+        <a href="#stack">Stack</a>
+        <a href="tos.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <div class="mobile-menu-actions">
+            <a href="auth.html" class="btn btn-secondary btn-block">Sign in</a>
+            <a href="auth.html?mode=register" class="btn btn-primary btn-block">Get started</a>
+        </div>
+    </nav>
+
+    <main id="main">
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-grid-bg" aria-hidden="true"></div>
+            <div class="container hero-inner">
+                <div class="hero-copy">
+                    <span class="eyebrow"><span class="live-dot"></span> CSV in, campaign out</span>
+                    <h1>Bulk email that you can <span class="text-accent">watch&nbsp;run.</span></h1>
+                    <p class="hero-lead">
+                        Upload a recipient list, personalize with merge tags, and send through your own
+                        SMTP, Resend or Outlook account. Every row is logged live, and you can pause and
+                        resume a campaign whenever you need to.
+                    </p>
+                    <div class="hero-cta">
+                        <a href="auth.html?mode=register" class="btn btn-primary btn-lg">
+                            Start a campaign <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="how-it-works.html" class="btn btn-secondary btn-lg">See how it works</a>
+                    </div>
+                    <ul class="hero-facts" aria-label="Product facts">
+                        <li><i class="fas fa-check" aria-hidden="true"></i> Free to use</li>
+                        <li><i class="fas fa-check" aria-hidden="true"></i> Your provider, your sender</li>
+                        <li><i class="fas fa-check" aria-hidden="true"></i> Credentials encrypted at rest</li>
+                    </ul>
+                </div>
+
+                <!-- Live campaign preview (illustrative) -->
+                <div class="hero-visual" aria-hidden="true">
+                    <div class="console">
+                        <div class="console-head">
+                            <div class="console-dots"><span></span><span></span><span></span></div>
+                            <span class="console-title mono">campaign · q3_customers.csv</span>
+                            <span class="badge badge-live"><span class="live-dot"></span> Running</span>
+                        </div>
+                        <div class="console-stats">
+                            <div><span class="label">Progress</span><span class="value mono"><span class="count-up" data-to="1184">1,184</span><span class="dim">/2,400</span></span></div>
+                            <div><span class="label">Sent</span><span class="value mono ok">1,171</span></div>
+                            <div><span class="label">Failed</span><span class="value mono err">13</span></div>
+                            <div><span class="label">Provider</span><span class="value mono">RESEND</span></div>
+                        </div>
+                        <div class="console-progress"><span style="--p: 49%"></span></div>
+                        <div class="console-log mono">
+                            <p class="l-status"><span>$</span> Execution started. Provider=RESEND, rows=2400, range=1-2400</p>
+                            <p class="l-info"><span>$</span> [row 1180] Processing row 1180 -&gt; maya.r@northwind.io</p>
+                            <p class="l-ok"><span>$</span> [row 1180] Email sent</p>
+                            <p class="l-info"><span>$</span> [row 1181] Processing row 1181 -&gt; j.ortiz@globex.com</p>
+                            <p class="l-ok"><span>$</span> [row 1181] Email sent</p>
+                            <p class="l-info"><span>$</span> [row 1182] Processing row 1182 -&gt; bounce@old-domain.net</p>
+                            <p class="l-err"><span>$</span> [row 1182] Email failed (provider returned false)</p>
+                            <p class="l-info"><span>$</span> [row 1183] Processing row 1183 -&gt; priya.k@initech.dev</p>
+                            <p class="l-ok"><span>$</span> [row 1183] Email sent<span class="caret"></span></p>
+                        </div>
+                    </div>
+                    <div class="floating-chip chip-merge">
+                        <span class="mono">Hello <b>{{name}}</b>,</span>
+                        <span class="chip-arrow"><i class="fas fa-arrow-right"></i></span>
+                        <span>Hello <b>Maya</b>,</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container">
+                <dl class="spec-strip">
+                    <div><dt>Providers</dt><dd>SMTP · Resend · Outlook</dd></div>
+                    <div><dt>Queue</dt><dd>Up to 5 CSVs</dd></div>
+                    <div><dt>Targeting</dt><dd>All rows or a range</dd></div>
+                    <div><dt>Logging</dt><dd>Per-row, exportable</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <!-- How it works -->
+        <section class="section" id="how">
+            <div class="container">
+                <div class="section-head">
+                    <span class="eyebrow">Workflow</span>
+                    <h2>Three steps from spreadsheet to sent.</h2>
+                </div>
+                <ol class="steps">
+                    <li class="step">
+                        <span class="step-num mono">01</span>
+                        <div class="step-icon"><i class="fas fa-file-csv" aria-hidden="true"></i></div>
+                        <h3>Upload a CSV</h3>
+                        <p>Drop in a file with <code>name</code> and <code>email</code> columns. Preview the rows, then queue it. Up to five lists wait in line.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-num mono">02</span>
+                        <div class="step-icon"><i class="fas fa-pen-nib" aria-hidden="true"></i></div>
+                        <h3>Compose once</h3>
+                        <p>Write the subject and HTML body with merge tags like <code>{{name}}</code> and <code>{{company}}</code>. Drafts save to your account.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step-num mono">03</span>
+                        <div class="step-icon"><i class="fas fa-satellite-dish" aria-hidden="true"></i></div>
+                        <h3>Launch and monitor</h3>
+                        <p>Send to everyone or a row range. Track sent, failed and success rate live, and pause or resume at any row.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Features (bento) -->
+        <section class="section" id="features">
+            <div class="container">
+                <div class="section-head">
+                    <span class="eyebrow">Features</span>
+                    <h2>Built for people who want to see what their sender is doing.</h2>
+                </div>
+
+                <div class="bento">
+                    <article class="bento-card span-2">
+                        <div class="bento-text">
+                            <h3><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Personalization with merge tags</h3>
+                            <p>Each row in your CSV fills its own copy of the email, in the subject line as well as the body.</p>
+                        </div>
+                        <div class="merge-demo">
+                            <pre class="code mono"><span class="c-key">Subject:</span> Quick question, <span class="c-tag">{{name}}</span>
+<span class="c-key">Body:</span>
+Hi <span class="c-tag">{{name}}</span>, I saw <span class="c-tag">{{company}}</span> is hiring...</pre>
+                            <div class="merge-rows">
+                                <div class="merge-row"><span class="mono dim">row 1</span> Quick question, <b>Aarav</b></div>
+                                <div class="merge-row"><span class="mono dim">row 2</span> Quick question, <b>Sofia</b></div>
+                                <div class="merge-row"><span class="mono dim">row 3</span> Quick question, <b>Liam</b></div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="bento-card">
+                        <h3><i class="fas fa-plug" aria-hidden="true"></i> Bring your own provider</h3>
+                        <p>Connect Gmail SMTP, Resend or Outlook. SendFlow checks the credentials with a test email before saving them.</p>
+                        <div class="provider-chips">
+                            <span class="badge"><i class="fas fa-envelope"></i> SMTP</span>
+                            <span class="badge"><i class="fas fa-paper-plane"></i> Resend</span>
+                            <span class="badge"><i class="fab fa-microsoft"></i> Outlook</span>
+                        </div>
+                    </article>
+
+                    <article class="bento-card">
+                        <h3><i class="fas fa-layer-group" aria-hidden="true"></i> A queue for your lists</h3>
+                        <p>Queue up to five CSVs. When one finishes, SendFlow offers the next, and finished lists can be re-queued.</p>
+                        <ul class="mini-queue mono">
+                            <li><span class="q-dot run"></span>q3_customers.csv <em>running</em></li>
+                            <li><span class="q-dot"></span>webinar_signups.csv <em>ready</em></li>
+                            <li><span class="q-dot done"></span>october_news.csv <em>done</em></li>
+                        </ul>
+                    </article>
+
+                    <article class="bento-card">
+                        <h3><i class="fas fa-terminal" aria-hidden="true"></i> Live runtime logs</h3>
+                        <p>Every row prints its own line as it's processed. Export the full log as text when you need a record.</p>
+                        <div class="mini-log mono">
+                            <p class="l-info">[row 41] Processing row 41</p>
+                            <p class="l-ok">[row 41] Email sent</p>
+                            <p class="l-err">[row 42] Email failed</p>
+                            <p class="l-status">Campaign completed. Sent=59</p>
+                        </div>
+                    </article>
+
+                    <article class="bento-card">
+                        <h3><i class="fas fa-circle-pause" aria-hidden="true"></i> Pause and resume</h3>
+                        <p>Stop a campaign mid-send and pick up from the same row later. Stuck runs can be reset from the dashboard.</p>
+                        <div class="mini-control">
+                            <div class="mini-control-row mono"><span>Paused at row 212</span><span class="dim">212/400</span></div>
+                            <div class="mini-bar"><span style="--p: 53%"></span></div>
+                            <div class="mini-buttons">
+                                <span class="mini-btn primary"><i class="fas fa-play"></i> Resume</span>
+                                <span class="mini-btn"><i class="fas fa-rotate"></i></span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="bento-card span-3 bento-inline">
+                        <div>
+                            <h3><i class="fas fa-shield-halved" aria-hidden="true"></i> Secure by default</h3>
+                            <p>JWT sessions, a one-time code at sign-up, and provider credentials encrypted with AES before they're stored.</p>
+                        </div>
+                        <div class="provider-chips">
+                            <span class="badge"><i class="fas fa-key"></i> JWT auth</span>
+                            <span class="badge"><i class="fas fa-envelope-circle-check"></i> Email OTP</span>
+                            <span class="badge"><i class="fas fa-lock"></i> AES-encrypted secrets</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stack -->
+        <section class="section section-tight" id="stack">
+            <div class="container">
+                <div class="stack-card">
+                    <div>
+                        <span class="eyebrow">Under the hood</span>
+                        <h2>A Spring Boot API with a vanilla JS front end.</h2>
+                        <p class="muted">Queue-based execution, per-row runtime events, daily and lifetime stats, and Flyway-managed PostgreSQL migrations.</p>
+                    </div>
+                    <ul class="stack-list mono">
+                        <li><i class="fab fa-java" aria-hidden="true"></i> Java 17 · Spring Boot</li>
+                        <li><i class="fas fa-lock" aria-hidden="true"></i> Spring Security · JWT</li>
+                        <li><i class="fas fa-database" aria-hidden="true"></i> PostgreSQL · Flyway</li>
+                        <li><i class="fas fa-box-archive" aria-hidden="true"></i> Supabase Storage</li>
+                        <li><i class="fab fa-js" aria-hidden="true"></i> HTML · CSS · JavaScript</li>
+                        <li><i class="fab fa-docker" aria-hidden="true"></i> Docker · Render · Vercel</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="section">
+            <div class="container">
+                <div class="cta-panel">
+                    <h2>Have a list ready?</h2>
+                    <p>Create an account, connect a provider, and send your first campaign in a few minutes.</p>
+                    <div class="hero-cta">
+                        <a href="auth.html?mode=register" class="btn btn-primary btn-lg">Get started free</a>
+                        <a href="auth.html" class="btn btn-secondary btn-lg">Sign in</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="brand">
+                    <img src="../public/android-chrome-192x192.png" alt="" class="brand-mark" width="28" height="28">
+                    <span class="brand-name">SendFlow</span>
+                </a>
+                <p>Bulk email campaigns from a CSV, with live logs.</p>
+            </div>
+            <div>
+                <h4>Product</h4>
+                <ul>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="how-it-works.html">How it works</a></li>
+                    <li><a href="auth.html">Sign in</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="tos.html">Terms of Service</a></li>
+                    <li><a href="privacy.html">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Creator</h4>
+                <ul>
+                    <li>Tanishk</li>
+                    <li><a href="https://tanishkchoudhary.me" target="_blank" rel="noopener">tanishkchoudhary.me</a></li>
+                    <li><a href="mailto:tanishktewetia@gmail.com">tanishktewetia@gmail.com</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="container footer-bottom">
+            <p>&copy; 2026 SendFlow</p>
+            <p class="mono">Built with Spring Boot + vanilla JS</p>
+        </div>
+    </footer>
 
     <script src="js/index.js"></script>
 </body>

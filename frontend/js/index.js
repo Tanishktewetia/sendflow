@@ -1,101 +1,62 @@
 // ==========================================
-// Landing Page JavaScript
+// Marketing pages: mobile menu + reveal-on-scroll
 // ==========================================
 
-// Mobile Menu Toggle
-const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-const mobileMenuPanel = document.getElementById('mobileMenuPanel');
-const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+(function () {
+    const menuBtn = document.getElementById('mobileMenuBtn');
+    const panel = document.getElementById('mobileMenuPanel');
+    const overlay = document.getElementById('mobileMenuOverlay');
 
-if (mobileMenuBtn && mobileMenuPanel && mobileMenuOverlay) {
-    let menuOpen = false;
+    if (menuBtn && panel && overlay) {
+        const setOpen = (open) => {
+            panel.classList.toggle('active', open);
+            overlay.classList.toggle('active', open);
+            menuBtn.setAttribute('aria-expanded', String(open));
+            menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            menuBtn.innerHTML = open
+                ? '<i class="fas fa-xmark" aria-hidden="true"></i>'
+                : '<i class="fas fa-bars" aria-hidden="true"></i>';
+            document.body.style.overflow = open ? 'hidden' : '';
+        };
 
-    function openMenu() {
-        menuOpen = true;
-        mobileMenuPanel.classList.add('active');
-        mobileMenuOverlay.classList.add('active');
-        mobileMenuBtn.innerHTML = '<i class="fas fa-times"></i>';
-    }
-
-    function closeMenu() {
-        menuOpen = false;
-        mobileMenuPanel.classList.remove('active');
-        mobileMenuOverlay.classList.remove('active');
-        mobileMenuBtn.innerHTML = '<i class="fas fa-bars"></i>';
-    }
-
-    // Toggle menu on button click
-    mobileMenuBtn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        if (menuOpen) {
-            closeMenu();
-        } else {
-            openMenu();
-        }
-    });
-
-    // Close menu on overlay click
-    mobileMenuOverlay.addEventListener('click', closeMenu);
-
-    // Close menu when a link is clicked
-    mobileMenuPanel.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', function(e) {
+        menuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            closeMenu();
+            setOpen(!panel.classList.contains('active'));
         });
-    });
-
-    // Close menu when button in menu is clicked
-    mobileMenuPanel.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            closeMenu();
+        overlay.addEventListener('click', () => setOpen(false));
+        panel.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && panel.classList.contains('active')) setOpen(false);
         });
-    });
-}
-
-// Smooth scrolling for navigation links
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            target.scrollIntoView({ behavior: 'smooth' });
-        }
-    });
-});
-
-// Add fade-in animation on scroll
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-};
-
-const observer = new IntersectionObserver(function(entries) {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.animation = 'fadeIn 0.6s ease-in forwards';
-        }
-    });
-}, observerOptions);
-
-document.querySelectorAll('.feature-card, .step').forEach(el => {
-    el.style.opacity = '0';
-    observer.observe(el);
-});
-
-// Add CSS animation
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 820 && panel.classList.contains('active')) setOpen(false);
+        });
     }
-`;
-document.head.appendChild(style);
+
+    // Reveal cards as they scroll into view (skipped when the user prefers reduced motion)
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targets = document.querySelectorAll('.step, .bento-card, .stack-card, .cta-panel, .policy-section');
+    if (reduceMotion || !('IntersectionObserver' in window) || targets.length === 0) return;
+
+    const style = document.createElement('style');
+    style.textContent = `
+        .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1); }
+        .reveal.in { opacity: 1; transform: none; }
+    `;
+    document.head.appendChild(style);
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('in');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    targets.forEach((el, i) => {
+        el.classList.add('reveal');
+        el.style.transitionDelay = `${(i % 3) * 70}ms`;
+        observer.observe(el);
+    });
+})();
