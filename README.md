@@ -116,7 +116,7 @@ If Render does not show a Java runtime option, use Docker.
 4. Use `backend/Dockerfile` as the image source.
 5. Health check path: `/api/emails/health`
 6. Add required environment variables:
-	- `DB_USERNAME`
+	- `DB_USERNAME` (Supabase pooler user: `postgres.<project-ref>`, not plain `postgres`)
 	- `DB_PASSWORD`
 	- `JWT_SECRET`
 	- `SUPABASE_API_KEY` (Supabase secret key, format `sb_secret_...`; the legacy anon/service_role JWT keys are revoked and will not work)
@@ -129,6 +129,11 @@ If Render does not show a Java runtime option, use Docker.
 Docker service notes:
 - The Dockerfile runs the app on Render's `PORT` value automatically.
 - Local development still uses `mvn spring-boot:run` on `8080`.
+
+### CI/CD
+- `.github/workflows/backend-ci.yml` runs on every push and pull request to `main`: it builds and tests the backend with Maven, then builds the Docker image.
+- Render auto-deploys `main`. Set the service's Auto-Deploy to **After CI checks pass** (Settings → Build & Deploy) so a push only goes live once CI is green.
+- Workflow: open a PR → CI runs → merge (or push) to `main` → CI passes → Render deploys.
 
 ## Troubleshooting
 - Port 8080 busy: stop prior backend process
