@@ -5,6 +5,7 @@
 ![Java 17](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot 3.2](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **Live demo:** [sendflow-delta.vercel.app](https://sendflow-delta.vercel.app)
 
@@ -167,4 +168,4 @@ Docker service notes:
 4. Open a pull request with clear testing notes
 
 ## License
-Internal/project-specific. Add your preferred license file if this repository will be published publicly.
+Released under the [MIT License](LICENSE).
