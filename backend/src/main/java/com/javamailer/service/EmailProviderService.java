@@ -274,6 +274,42 @@ public class EmailProviderService {
     }
     
     /**
+     * Replace an existing provider's credentials after they passed a test email.
+     * Keeps the provider's id (and so its default status and campaign history),
+     * and encrypts the new config the same way createVerifiedEmailProvider does.
+     */
+    public EmailProvider updateVerifiedProviderCredentials(Long providerId, Long userId, String displayName,
+                                                           String fromEmail, String fromName, Map<String, Object> rawConfig,
+                                                           String verificationToken) {
+        if (verificationToken == null || !verificationToken.startsWith("verify_")) {
+            throw new RuntimeException("Invalid verification token");
+        }
+        if (rawConfig == null || rawConfig.isEmpty()) {
+            throw new RuntimeException("New credentials are required");
+        }
+
+        EmailProvider p = emailProviderRepository.findByIdAndUserId(providerId, userId)
+                .orElseThrow(() -> new RuntimeException("Email provider not found: " + providerId));
+
+        try {
+            String encryptedConfig = EncryptionUtil.encrypt(new ObjectMapper().writeValueAsString(rawConfig));
+            if (displayName != null && !displayName.isBlank()) p.setDisplayName(displayName);
+            if (fromEmail != null && !fromEmail.isBlank()) p.setFromEmail(fromEmail);
+            if (fromName != null && !fromName.isBlank()) p.setFromName(fromName);
+            p.setEncryptedConfig(encryptedConfig);
+            p.setIsVerified(true);
+            p.setIsActive(true);
+            p.setVerificationAttempts(0);
+            p.setLastVerifiedAt(LocalDateTime.now());
+            p.setLastVerificationError(null);
+            p.setUpdatedAt(LocalDateTime.now());
+            return emailProviderRepository.save(p);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to update email provider: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Verify provider credentials by sending a test email
      * @param userId User ID
      * @param providerType Type of provider (smtp, resend, outlook, gmail)
