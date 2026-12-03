@@ -1247,12 +1247,8 @@ function handleStartCampaign() {
         
         console.log('[DEBUG] Final email selection preference:', emailSelectionPref);
         
-        // Always ask for email provider if preference is "prompt" (regardless of number of providers)
-        if (emailSelectionPref === 'prompt') {
-            console.log('[DEBUG] Showing email selection modal (prompt mode)');
-            showEmailSelectionModal();
-            return;
-        }
+        // "Ask me each time": the provider is picked after validation passes (see below)
+        const promptForProvider = emailSelectionPref === 'prompt';
         
         // Using default email provider
         
@@ -1325,9 +1321,15 @@ function handleStartCampaign() {
         // All validations passed
         
         // If campaign is paused, resume it instead of starting fresh
+        // (a resume keeps the provider the campaign started with)
         if (isPaused && currentProcessingId) {
             proceedWithCampaignResume();
+        } else if (promptForProvider && providers.length > 1) {
+            showEmailProviderSelectionModal(() => proceedWithCampaignStart(), providers);
         } else {
+            if (promptForProvider) {
+                localStorage.setItem('selectedEmailProvider', String(providers[0].id));
+            }
             proceedWithCampaignStart();
         }
     });
@@ -5016,31 +5018,6 @@ function saveCurrentSessionLog(message, type) {
 
 /* ============================== EMAIL SELECTION ============================== */
 
-function showEmailSelectionModal() {
-    const emailProviders = JSON.parse(localStorage.getItem('emailProviders') || '[]');
-    const listContainer = document.getElementById('emailProvidersList');
-    
-    // Clear previous content
-    listContainer.innerHTML = '';
-    
-    // Create radio options for each provider
-    emailProviders.forEach((provider, index) => {
-        const label = document.createElement('label');
-        label.className = 'email-option';
-        label.innerHTML = `
-            <input type="radio" name="campaignEmail" value="${provider.id}" ${index === 0 ? 'checked' : ''}>
-            <div class="email-option-content">
-                <span class="email-name">${provider.name} (${provider.type.toUpperCase()})</span>
-            </div>
-        `;
-        listContainer.appendChild(label);
-    });
-    
-    // Show modal
-    document.getElementById('emailSelectionOverlay').style.display = 'block';
-    document.getElementById('emailSelectionModal').style.display = 'block';
-}
-
 /**
  * Send campaign CSV file to backend for processing and queuing
  * @param {File} csvFile - The CSV file to send
@@ -5164,37 +5141,6 @@ function proceedWithCampaignStart() {
     console.log('[DEBUG] Subject:', subject ? 'Present' : 'MISSING');
     console.log('[DEBUG] Body:', body ? 'Present' : 'MISSING');
     console.log('[DEBUG] Selected Email Provider ID:', selectedEmailProviderId);
-    
-    // Check email selection preference - prompt if needed
-    const emailSelectionPref = localStorage.getItem('emailSelectionPreference') || 'default';
-    if (emailSelectionPref === 'prompt') {
-        // Get list of available providers
-        const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
-        
-        if (providers.length === 0) {
-            showNotification('❌ No email providers available. Please add and configure an email provider first.', 'error');
-            return;
-        }
-        
-        if (providers.length === 1) {
-            // Only one provider - auto-select it
-            selectedEmailProviderId = String(providers[0].id);
-            localStorage.setItem('selectedEmailProvider', selectedEmailProviderId);
-        } else if (providers.length > 1) {
-            // Multiple providers - show modal for selection
-            showEmailProviderSelectionModal(() => {
-                // Callback: after user selects provider, resume campaign start
-                const newSelectedId = localStorage.getItem('selectedEmailProvider');
-                if (newSelectedId) {
-                    selectedEmailProviderId = newSelectedId;
-                    // Re-call proceedWithCampaignStart to continue with selected provider
-                    // But first, remove the preference check to avoid infinite loop
-                    continueCampaignStart(subject, body, selectedEmailProviderId);
-                }
-            });
-            return; // Exit here, modal will handle the flow
-        }
-    }
     
     // Continue with normal campaign start
     continueCampaignStart(subject, body, selectedEmailProviderId);
@@ -5549,10 +5495,13 @@ function proceedWithCampaignResume() {
 }
 
 /**
- * Show modal to select email provider for campaign
+ * Show modal to select email provider for campaign.
+ * onSelectCallback(providerId) runs after the user confirms; nothing runs on cancel.
  */
-function showEmailProviderSelectionModal(onSelectCallback) {
-    const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
+function showEmailProviderSelectionModal(onSelectCallback, providerList) {
+    const providers = Array.isArray(providerList) && providerList.length
+        ? providerList
+        : JSON.parse(localStorage.getItem('emailProviders') || '[]');
     
     if (providers.length === 0) {
         showNotification('No email providers available', 'error');
@@ -5561,92 +5510,74 @@ function showEmailProviderSelectionModal(onSelectCallback) {
     
     const modal = document.getElementById('emailSelectionModal');
     const overlay = document.getElementById('emailSelectionOverlay');
-    if (!modal || !overlay) {
+    const providersList = document.getElementById('emailProvidersList');
+    const confirmBtn = document.getElementById('confirmEmailSelectionBtn');
+    if (!modal || !overlay || !providersList || !confirmBtn) {
         console.error('[ERROR] Email selection modal elements not found!');
         return;
     }
     
-    const providersList = document.getElementById('emailProvidersList');
     const currentSelected = localStorage.getItem('selectedEmailProvider');
+    const hasCurrent = providers.some(p => String(p.id) === String(currentSelected));
     
-    // Populate providers list with radio buttons
-    providersList.innerHTML = providers.map(provider => `
-        <div class="email-provider-option" style="padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 0.75rem; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center;">
-            <input type="radio" name="emailProviderSelection" value="${provider.id}" 
-                   style="margin-right: 0.75rem; cursor: pointer;" 
-                   ${String(provider.id) === String(currentSelected) ? 'checked' : ''}>
-            <div style="flex: 1;">
-                <div style="font-weight: 500; color: #1f2937;">${provider.name}</div>
-                <div style="font-size: 0.875rem; color: #6b7280;">${provider.email}</div>
+    providersList.innerHTML = providers.map((provider, index) => {
+        const checked = hasCurrent ? String(provider.id) === String(currentSelected) : index === 0;
+        return `
+        <label class="email-provider-option">
+            <input type="radio" name="emailProviderSelection" value="${provider.id}" ${checked ? 'checked' : ''}>
+            <div class="email-option-content">
+                <div class="email-name">${escapeHtml(provider.name || '')} <span class="provider-type mono">${escapeHtml(String(provider.type || '').toUpperCase())}</span></div>
+                <div class="email-address">${escapeHtml(provider.email || '')}</div>
             </div>
-        </div>
-    `).join('');
+        </label>`;
+    }).join('');
     
-    // Make provider options clickable
-    const options = providersList.querySelectorAll('.email-provider-option');
-    options.forEach(option => {
-        option.addEventListener('click', () => {
-            const radio = option.querySelector('input[type="radio"]');
-            if (radio) {
-                radio.checked = true;
-            }
-        });
-    });
+    window.emailProviderSelectionCallback = onSelectCallback || null;
     
-    // Show modal
+    confirmBtn.onclick = () => {
+        const selected = providersList.querySelector('input[name="emailProviderSelection"]:checked');
+        if (!selected) {
+            showNotification('Please select an email provider', 'warning');
+            return;
+        }
+        const providerId = selected.value;
+        localStorage.setItem('selectedEmailProvider', providerId);
+        const callback = window.emailProviderSelectionCallback;
+        closeEmailSelectionModal();
+        if (callback) callback(providerId);
+    };
+    overlay.onclick = cancelEmailSelection;
+    
+    modal.style.display = '';
+    overlay.style.display = '';
     modal.classList.add('active');
     overlay.classList.add('active');
     document.body.style.overflow = 'hidden';
-    
-    // Handle confirm button
-    const confirmBtn = document.getElementById('confirmEmailSelectionBtn');
-    if (confirmBtn) {
-        confirmBtn.onclick = () => {
-            const selected = document.querySelector('input[name="emailProviderSelection"]:checked');
-            if (selected) {
-                const providerId = selected.value;
-                localStorage.setItem('selectedEmailProvider', providerId);
-                closeEmailSelectionModal();
-                if (onSelectCallback) {
-                    onSelectCallback(providerId);
-                }
-                proceedWithCampaignStart();
-            } else {
-                showNotification('Please select an email provider', 'warning');
-            }
-        };
-    }
+    (providersList.querySelector('input:checked') || confirmBtn).focus();
 }
 
 function closeEmailSelectionModal() {
     const modal = document.getElementById('emailSelectionModal');
     const overlay = document.getElementById('emailSelectionOverlay');
-    if (modal) modal.classList.remove('active');
-    if (overlay) overlay.classList.remove('active');
-    document.body.style.overflow = 'auto';
-}
-
-/**
- * Cancel email provider selection
- */
-function cancelEmailSelection() {
-    const modal = document.getElementById('emailSelectionModal');
-    const overlay = document.getElementById('emailSelectionOverlay');
-    if (modal) modal.style.display = 'none';
-    if (overlay) overlay.style.display = 'none';
+    modal?.classList.remove('active');
+    overlay?.classList.remove('active');
+    document.body.style.overflow = '';
     window.emailProviderSelectionCallback = null;
 }
 
 /**
- * Confirm email provider selection (called from button)
+ * Cancel email provider selection (campaign is not started)
  */
-function confirmEmailSelection() {
-    const modal = document.getElementById('emailSelectionModal');
-    const confirmBtn = modal?.querySelector('.btn-primary');
-    if (confirmBtn) {
-        confirmBtn.click();
-    }
+function cancelEmailSelection() {
+    closeEmailSelectionModal();
 }
+
+// Escape closes the provider picker
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('emailSelectionModal')?.classList.contains('active')) {
+        cancelEmailSelection();
+    }
+});
 
 /**
  * Send campaign to backend API
