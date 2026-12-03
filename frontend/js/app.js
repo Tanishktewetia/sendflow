@@ -182,10 +182,11 @@ function initilizeApp() {
     setupSidebar();
     setupForms();
     setupNotifications();
+    // setupSettingsModal() also wires the provider form, security form and
+    // email-selection preference; calling those again here attached every
+    // listener twice (double toasts, double password submits).
     setupSettingsModal();
-    setupSecurityForm();
     setupDeleteAccount();
-    setupEmailSelectionPreference();
     restoreLocalComposeDraft();
     loadSavedDraft();
     restoreLastSection();
