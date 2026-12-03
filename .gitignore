@@ -50,9 +50,13 @@ yarn-error.log
 # Environment Variables
 # ==========================================
 .env
+.env.*
+!.env.example
 .env.local
 .env.*.local
 application-*.properties
+application-local.properties
+*.local.properties
 
 # ==========================================
 # Runtime Files
