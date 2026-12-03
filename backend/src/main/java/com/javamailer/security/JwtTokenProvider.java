@@ -2,10 +2,11 @@ package com.javamailer.security;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 /**
@@ -13,15 +14,43 @@ import java.util.Date;
  * Used for stateless authentication across API requests
  */
 @Component
-@RequiredArgsConstructor
 public class JwtTokenProvider {
-    
-    @Value("${jwt.secret:your-secret-key-change-this-in-production-minimum-32-characters}")
+
+    /** HMAC-SHA keys must be at least 256 bits (RFC 7518, Section 3.2). */
+    static final int MIN_SECRET_BYTES = 32;
+
+    @Value("${jwt.secret:}")
     private String jwtSecret;
-    
+
     @Value("${jwt.expiration:86400000}")
     private long jwtExpirationMs; // Default: 24 hours
-    
+
+    private SecretKey signingKey;
+
+    public JwtTokenProvider() {
+    }
+
+    JwtTokenProvider(String jwtSecret, long jwtExpirationMs) {
+        this.jwtSecret = jwtSecret;
+        this.jwtExpirationMs = jwtExpirationMs;
+        init();
+    }
+
+    /**
+     * Build the signing key once at startup. Fails fast with a clear message
+     * when JWT_SECRET is missing or too short, instead of failing on every login.
+     */
+    @PostConstruct
+    void init() {
+        byte[] secretBytes = jwtSecret == null ? new byte[0] : jwtSecret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must be set to at least " + MIN_SECRET_BYTES + " bytes (256 bits); got "
+                            + secretBytes.length + " bytes. Generate one with: openssl rand -base64 48");
+        }
+        this.signingKey = Keys.hmacShaKeyFor(secretBytes);
+    }
+
     /**
      * Generate JWT token for authenticated user
      */
@@ -44,15 +73,13 @@ public class JwtTokenProvider {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationTime);
         
-        SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
-        
-        return Jwts.builder()
+return Jwts.builder()
                 .subject(email)
                 .claim("userId", userId)
                 .claim("email", email)
                 .issuedAt(now)
                 .expiration(expiryDate)
-                .signWith(key, SignatureAlgorithm.HS512)
+                .signWith(signingKey)
                 .compact();
     }
     
@@ -92,9 +119,8 @@ public class JwtTokenProvider {
      */
     public boolean validateToken(String token) {
         try {
-            SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
             Jwts.parser()
-                    .verifyWith(key)
+                    .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token);
             
@@ -116,9 +142,8 @@ public class JwtTokenProvider {
      * Extract all claims from token
      */
     private Claims getAllClaimsFromToken(String token) {
-        SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
         return Jwts.parser()
-                .verifyWith(key)
+                .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
