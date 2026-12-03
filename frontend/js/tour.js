@@ -1,249 +1,303 @@
 /**
- * Guided Onboarding Tour using Driver.js (local from node_modules)
- * Interactive, multi-step guided flow with user click requirements
+ * SendFlow onboarding tour (driver.js 1.4.0, loaded from jsDelivr in app.html).
+ *
+ * Runs automatically the first time each user opens the dashboard in a browser,
+ * and again whenever they choose "Start tour" in the profile menu.
+ * Each step prepares the screen it points at (switches section, opens Settings),
+ * so Next and Back both land on the right view.
  */
 
 let tourDriver = null;
-let tourInitialized = false;
+let tourAutoStartScheduled = false;
 
-/**
- * Initialize the tour when Driver is available
- */
-function initializeTour() {
-    if (tourInitialized) {
-        return;
-    }
+const MOBILE_MAX = 768;
 
-    tourInitialized = true;
+/* ---------------- completion flag (per user) ---------------- */
 
-    // Check if user has already completed the tour
-    const tourCompleted = localStorage.getItem('tourCompleted');
-    
-    if (tourCompleted === 'true') {
-        return;
-    }
-
-    startTour();
-}
-
-/**
- * Start the tour with Driver.js
- */
-function startTour() {
+function tourStorageKey() {
+    let userId = null;
     try {
-        // Access the driver factory correctly
-        if (typeof window.driver === 'undefined' || typeof window.driver.js === 'undefined') {
-            tourInitialized = false;
-            return;
-        }
+        userId = typeof getCurrentUserId === 'function' ? getCurrentUserId() : null;
+    } catch (e) {
+        userId = null;
+    }
+    return `sendflow.tourCompleted.${userId || 'anonymous'}`;
+}
 
-        const factory = window.driver.js.driver;
-        
-        if (typeof factory !== 'function') {
-            tourInitialized = false;
-            return;
-        }
+function isTourCompleted() {
+    return localStorage.getItem(tourStorageKey()) === 'true';
+}
 
-        // Initialize Driver instance - AUTO-CLICK ONLY, NO MANUAL INTERACTION
-        tourDriver = factory({
-            animate: true,
-            opacity: 0.5,
-            padding: 8,
-            allowClose: true,  // SHOW CLOSE BUTTON
-            overlayClickBehavior: 'block',  // Block clicks outside highlighted area
-            stagePadding: 8,
-            popoverClass: 'driver-popover-custom',
-            showProgress: false,
-            nextBtnText: 'Continue',
-            prevBtnText: 'Back',
-            closeBtnText: '×',  // X button for close
-            allowClicksThrough: false,  // DISABLE CLICKS ON HIGHLIGHTED ELEMENTS
-            disableActiveInteraction: true,  // DISABLE ALL INTERACTION WITH HIGHLIGHTED ELEMENT
-            allowPreviousStep: false,  // DISABLE BACK BUTTON COMPLETELY
-            onDestroyed: () => {
-                completeTour();
-            }
-        });
+function markTourCompleted() {
+    localStorage.setItem(tourStorageKey(), 'true');
+}
 
-        // Define professional tour steps - simplified to 5 steps
-        const steps = [
-            // STEP 1: Welcome with Sidebar Highlight
-            {
-                element: '.sidebar-nav',
-                popover: {
-                    title: 'Welcome to SendFlow',
-                    description: 'This is your navigation menu. Let\'s set up your account to start sending campaigns.',
-                    side: 'right',
-                    align: 'start',
-                    showButtons: ['next', 'close']
-                }
-            },
-            // STEP 2: Profile Icon - INTERACTIVE
-            {
-                element: '#profileSidebarBtn',
-                popover: {
-                    title: 'Your Account',
-                    description: 'Click on your profile to access your account settings',
-                    side: 'left',
-                    align: 'center',
-                    showButtons: ['next', 'close'],
-                    onNextClick: function() {
-                        // Auto-click profile button when Continue is clicked
-                        const profileBtn = document.getElementById('profileSidebarBtn');
-                        if (profileBtn) {
-                            profileBtn.click();
-                            // Wait for settings option to appear in DOM before advancing
-                            waitForElement('#profileTooltip .profile-option:nth-child(2)', 2000).then(() => {
-                                if (tourDriver) {
-                                    tourDriver.moveNext();
-                                }
-                            });
-                        }
-                    }
-                }
-            },
-            // STEP 3: Settings Option - INTERACTIVE
-            {
-                element: '#profileTooltip .profile-option:nth-child(2)',
-                popover: {
-                    title: 'Settings',
-                    description: 'Click on Settings to configure your account',
-                    side: 'bottom',
-                    align: 'center',
-                    showButtons: ['next', 'close'],
-                    onNextClick: function() {
-                        // Auto-click settings option when Continue is clicked
-                        const settingsOption = document.querySelector('#profileTooltip .profile-option:nth-child(2)');
-                        if (settingsOption) {
-                            settingsOption.click();
-                            // Wait for email provider element to be visible before advancing
-                            waitForElement('button.settings-nav-item[data-section="email-provider"]', 2000).then(() => {
-                                if (tourDriver) {
-                                    tourDriver.moveNext();
-                                }
-                            });
-                        }
-                    }
-                }
-            },
-            // STEP 4: Email Provider Section highlight - FINAL STEP
-            {
-                element: 'button.settings-nav-item[data-section="email-provider"]',
-                popover: {
-                    title: '⚠️ Email Provider Configuration',
-                    description: 'Configure your email provider settings. <span style="color: #4A90E2; font-weight: bold;">You cannot send any emails without setting this up.</span> Add your SMTP credentials or connect your email account now.',
-                    side: 'right',
-                    align: 'center',
-                    showButtons: ['close'],
-                    onHighlighted: function(element) {
-                        // Highlight the corresponding content area on the right
-                        const emailProviderSection = document.getElementById('email-provider-section');
-                        if (emailProviderSection) {
-                            emailProviderSection.classList.add('tour-highlighted');
-                        }
-                    },
-                    onCloseClick: function() {
-                        // Remove highlight from content area
-                        const emailProviderSection = document.getElementById('email-provider-section');
-                        if (emailProviderSection) {
-                            emailProviderSection.classList.remove('tour-highlighted');
-                        }
-                        completeTour();
-                    }
-                }
-            }
-        ];
+/* ---------------- screen preparation helpers ---------------- */
 
-        // Set steps and start
-        tourDriver.setSteps(steps);
-        tourDriver.drive(0);
+function tourShowSection(name) {
+    closeTourProfileMenu();
+    tourCloseSettings();
+    if (typeof switchSection === 'function') switchSection(name);
+    window.scrollTo(0, 0);
+}
 
-        // Auto-advance on interactive step clicks
-        setupAutoAdvance();
+function tourOpenSettings(tab) {
+    closeTourProfileMenu();
+    if (typeof openSettingsModal === 'function') openSettingsModal();
+    const tabBtn = document.querySelector(`.settings-nav-item[data-section="${tab}"]`);
+    if (tabBtn && !tabBtn.classList.contains('active')) tabBtn.click();
+}
 
-    } catch (err) {
-        tourInitialized = false;
+function tourCloseSettings() {
+    const modal = document.getElementById('settingsModal');
+    if (modal && modal.classList.contains('active') && typeof closeSettingsModal === 'function') {
+        closeSettingsModal();
     }
 }
 
-/**
- * Setup tour - disabled manual interaction, only auto-click via Continue button
- */
-function setupAutoAdvance() {
-    // Manual interaction disabled - all advancement happens via onNextClick callbacks
-    // This prevents confusion from manual clicks interfering with the tour flow
+function closeTourProfileMenu() {
+    document.getElementById('profileTooltip')?.classList.remove('active');
+}
+
+function isOnScreen(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth;
 }
 
 /**
- * Wait for an element to exist in the DOM AND be visible/measurable
+ * Build a step target: run `prepare`, then return the element if it is visible.
+ * Returning undefined makes driver.js show the popover centred on screen,
+ * which is what we want for sidebar items on phones (the sidebar is off-canvas).
  */
-function waitForElement(selector, timeout = 2000) {
-    return new Promise((resolve) => {
-        const startTime = Date.now();
-        const checkInterval = setInterval(() => {
-            const element = document.querySelector(selector);
-            // Check if element exists AND has valid dimensions (visible)
-            if (element && element.offsetHeight > 0 && element.offsetWidth > 0) {
-                clearInterval(checkInterval);
-                resolve(element);
-            } else if (Date.now() - startTime > timeout) {
-                clearInterval(checkInterval);
-                resolve(null); // Timeout reached, resolve anyway
+function tourTarget(selector, prepare) {
+    return () => {
+        if (prepare) prepare();
+        const el = document.querySelector(selector);
+        if (!isOnScreen(el)) return undefined;
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        return el;
+    };
+}
+
+/* ---------------- steps ---------------- */
+
+function buildTourSteps() {
+    const isMobile = window.innerWidth <= MOBILE_MAX;
+    const sidebarNote = isMobile ? ' Open the menu button at the top left to reach it.' : '';
+
+    return [
+        {
+            element: tourTarget('#__none__', () => tourShowSection('dashboard')),
+            popover: {
+                title: 'Welcome to SendFlow',
+                description: 'This short tour walks through a full campaign: connect a sender, upload a list, write the email and watch it go out. It takes about a minute.'
             }
-        }, 50); // Check every 50ms for faster response
+        },
+        {
+            element: tourTarget('.sidebar-nav', () => tourShowSection('dashboard')),
+            popover: {
+                title: 'Your workspace',
+                description: `<strong>Dashboard</strong> shows live progress, <strong>Compose</strong> holds your message, <strong>Recipients</strong> takes your CSV lists and <strong>Logs</strong> records every send.${sidebarNote}`,
+                side: 'right',
+                align: 'start'
+            }
+        },
+        {
+            element: tourTarget('#emailProvidersForm', () => tourOpenSettings('email-provider')),
+            popover: {
+                title: 'Step 1 · Connect an email provider',
+                description: 'Campaigns send from your own account: Gmail SMTP (app password), Resend (API key) or Outlook. SendFlow sends a test email to check the credentials before saving them. You can\'t start a campaign until one is verified.',
+                side: 'left',
+                align: 'start'
+            }
+        },
+        {
+            element: tourTarget('.default-email-setting', () => tourOpenSettings('email-provider')),
+            popover: {
+                title: 'Pick how providers are chosen',
+                description: 'Use the starred default every time, or have SendFlow ask which provider to use whenever you press Start.',
+                side: 'left',
+                align: 'center'
+            }
+        },
+        {
+            element: tourTarget('#uploadForm', () => tourShowSection('upload')),
+            popover: {
+                title: 'Step 2 · Upload recipients',
+                description: 'Drop in a CSV with <code>name</code> and <code>email</code> columns. You\'ll see a preview before confirming. Up to five lists can wait in the queue, and they run in order.',
+                side: 'bottom',
+                align: 'center'
+            }
+        },
+        {
+            element: tourTarget('.csv-format-info', () => tourShowSection('upload')),
+            popover: {
+                title: 'Not sure about the format?',
+                description: 'Optional columns <code>company</code>, <code>customField1</code> and <code>customField2</code> become merge tags too. Download the sample CSV to start from a working file.',
+                side: 'left',
+                align: 'start'
+            }
+        },
+        {
+            element: tourTarget('#tagBar', () => tourShowSection('compose')),
+            popover: {
+                title: 'Step 3 · Write once, personalise every row',
+                description: 'Click a tag to insert it at the cursor. <code>{{name}}</code>, <code>{{company}}</code> and the rest are filled in from each row, in the subject and the body.',
+                side: 'bottom',
+                align: 'start'
+            }
+        },
+        {
+            element: tourTarget('.preview-card', () => tourShowSection('compose')),
+            popover: {
+                title: 'Check the preview',
+                description: 'The preview updates as you type. To try it on a few people first, set <strong>Send to</strong> to a range of rows.',
+                side: 'left',
+                align: 'start'
+            }
+        },
+        {
+            element: tourTarget('.campaign-control', () => tourShowSection('compose')),
+            popover: {
+                title: 'Step 4 · Start the campaign',
+                description: '<strong>Start campaign</strong> sends to the next list in the queue. You can pause and resume at any time, and the reset button frees a run that got stuck.',
+                side: 'bottom',
+                align: 'end'
+            }
+        },
+        {
+            element: tourTarget('.run-panel', () => tourShowSection('dashboard')),
+            popover: {
+                title: 'Watch it run',
+                description: 'Progress, the provider in use and the next list update live. Today and Lifetime totals sit underneath.',
+                side: 'bottom',
+                align: 'center'
+            }
+        },
+        {
+            element: tourTarget('#logs-section .terminal-card', () => tourShowSection('logs')),
+            popover: {
+                title: 'Every row, logged',
+                description: 'Each send, failure and pause appears here as it happens. Use <strong>Export</strong> to download the log as a text file.',
+                side: 'top',
+                align: 'center'
+            }
+        },
+        {
+            element: tourTarget('#profileSidebarBtn', () => tourShowSection('dashboard')),
+            popover: {
+                title: 'You\'re ready',
+                description: `Your profile, Settings and this tour live in the account menu.${sidebarNote} Start by adding an email provider in Settings.`,
+                side: 'right',
+                align: 'end',
+                doneBtnText: 'Finish'
+            }
+        }
+    ];
+}
+
+/* ---------------- lifecycle ---------------- */
+
+function driverFactory() {
+    return window.driver && window.driver.js && typeof window.driver.js.driver === 'function'
+        ? window.driver.js.driver
+        : null;
+}
+
+function startTour() {
+    const factory = driverFactory();
+    if (!factory) {
+        if (typeof showNotification === 'function') {
+            showNotification('The tour could not load. Check your connection and try again.', 'error');
+        }
+        return false;
+    }
+
+    if (tourDriver) {
+        tourDriver.destroy();
+        tourDriver = null;
+    }
+
+    document.body.classList.add('touring');
+
+    tourDriver = factory({
+        animate: true,
+        smoothScroll: false,
+        allowClose: true,
+        // Clicking the dimmed area does nothing; use Close or Finish to leave
+        overlayClickBehavior: () => {},
+        overlayOpacity: 0.72,
+        stagePadding: 6,
+        stageRadius: 12,
+        disableActiveInteraction: true,
+        popoverClass: 'driver-popover-custom',
+        showProgress: true,
+        progressText: '{{current}} of {{total}}',
+        showButtons: ['next', 'previous', 'close'],
+        nextBtnText: 'Next',
+        prevBtnText: 'Back',
+        doneBtnText: 'Finish',
+        steps: buildTourSteps(),
+        // Add a "Skip tour" button to every step except the last (which has Finish)
+        onPopoverRender: (popover, { driver: activeDriver }) => {
+            if (activeDriver && activeDriver.isLastStep()) return;
+            const skip = document.createElement('button');
+            skip.type = 'button';
+            skip.className = 'tour-skip-btn';
+            skip.textContent = 'Skip tour';
+            skip.setAttribute('aria-label', 'Skip the tour');
+            skip.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                (activeDriver || tourDriver)?.destroy();
+            });
+            popover.footer.insertBefore(skip, popover.footer.firstChild);
+        },
+        onDestroyed: () => {
+            markTourCompleted();
+            document.body.classList.remove('touring');
+            tourCloseSettings();
+            closeTourProfileMenu();
+            if (typeof switchSection === 'function') switchSection('dashboard');
+            tourDriver = null;
+        }
     });
+
+    tourDriver.drive();
+    return true;
 }
 
-/**
- * Mark tour as complete
- */
-function completeTour() {
-    localStorage.setItem('tourCompleted', 'true');
-    if (tourDriver) {
-        tourDriver.destroy();
-    }
-}
-
-/**
- * Restart the tour from user menu
- */
+/** "Start tour" in the profile menu */
 function restartTour() {
-    localStorage.removeItem('tourCompleted');
-    tourInitialized = false;
-    
-    if (tourDriver) {
-        tourDriver.destroy();
-    }
-    
+    closeTourProfileMenu();
     startTour();
-    
     return false;
 }
 
-/**
- * Skip tour and mark as completed
- */
+/** Kept for compatibility with older markup */
 function skipTour() {
-    if (tourDriver) {
-        tourDriver.destroy();
-    }
-    localStorage.setItem('tourCompleted', 'true');
-    
+    if (tourDriver) tourDriver.destroy();
+    markTourCompleted();
     return false;
 }
 
-// Initialize tour when page is ready (only once)
-let tourInitScheduled = false;
-
-function scheduleInitialize() {
-    if (tourInitScheduled) return;
-    tourInitScheduled = true;
-    setTimeout(initializeTour, 800);
+/** First visit for this user: start automatically once the dashboard has settled */
+function scheduleFirstRunTour() {
+    if (tourAutoStartScheduled) return;
+    tourAutoStartScheduled = true;
+    setTimeout(() => {
+        if (isTourCompleted()) return;
+        // Don't interrupt a campaign that is already running
+        if (localStorage.getItem('currentProcessingCSVId')) return;
+        // Wait until no other modal is open
+        if (document.querySelector('.modal.active, .settings-modal.active, .profile-modal.active')) return;
+        startTour();
+    }, 1200);
 }
 
-document.addEventListener('DOMContentLoaded', scheduleInitialize);
-
-// Also handle if page already loaded
-if (document.readyState === 'interactive' || document.readyState === 'complete') {
-    scheduleInitialize();
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleFirstRunTour);
+} else {
+    scheduleFirstRunTour();
 }
