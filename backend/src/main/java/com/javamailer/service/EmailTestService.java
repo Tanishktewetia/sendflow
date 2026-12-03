@@ -77,7 +77,7 @@ public class EmailTestService {
             "            </div>\n" +
             "            <div class=\"contact-group\">\n" +
             "                <span class=\"contact-label\">Website:</span>\n" +
-            "                <span class=\"contact-value\"><a href=\"https://tanishkchaudhary.me\" target=\"_blank\">tanishkchaudhary.me</a></span>\n" +
+            "                <span class=\"contact-value\"><a href=\"https://tanishkchoudhary.me\" target=\"_blank\">tanishkchoudhary.me</a></span>\n" +
             "            </div>\n" +
             "        </div>\n" +
             "    </div>\n" +
