@@ -677,9 +677,9 @@ function restoreLastSection() {
 function updatePageTitle(section) {
     const titles = {
         'dashboard': 'Dashboard',
-        'compose': 'Compose Email',
-        'upload': 'Upload CSV',
-        'logs': 'Campaign Logs'
+        'compose': 'Compose',
+        'upload': 'Recipients',
+        'logs': 'Logs'
     };
     document.querySelector('.page-title').textContent = titles[section] || 'Dashboard';
 }
@@ -1505,10 +1505,10 @@ function startCampaignTimer(isResume = false) {
             const seconds = Math.floor(currentElapsed / 1000);
             const milliseconds = Math.floor((currentElapsed % 1000) / 100);
             
-            // Display timer as "⏱️ 5.3s" format
+            // Display timer as "5.3s"
             const timerDisplay = document.getElementById('campaignTimer');
             if (timerDisplay) {
-                timerDisplay.textContent = `⏱️ ${seconds}.${milliseconds}s`;
+                timerDisplay.textContent = `${seconds}.${milliseconds}s`;
             }
         }
     }, 100);
@@ -1538,7 +1538,7 @@ function pauseCampaignTimer() {
     const milliseconds = Math.floor((campaignElapsedTime % 1000) / 100);
     const timerDisplay = document.getElementById('campaignTimer');
     if (timerDisplay) {
-        timerDisplay.textContent = `⏸️ ${seconds}.${milliseconds}s (paused)`;
+        timerDisplay.textContent = `${seconds}.${milliseconds}s · paused`;
     }
     
     // Timer paused
@@ -1661,7 +1661,7 @@ function handlePauseCampaign() {
     // Update UI
     document.getElementById('pauseBtn').style.display = 'none';
     document.getElementById('startBtn').style.display = 'inline-flex';
-    document.getElementById('campaignStatus').textContent = `⏸️ Campaign paused at row ${currentRow}. Click Start to resume.`;
+    document.getElementById('campaignStatus').textContent = `Paused at row ${currentRow}`;
     
     // Update button icons for paused state
     updateCampaignButtonIcons('paused');
@@ -4129,8 +4129,8 @@ function displayEmailProviders(providers, selectedEmailProviderId) {
     if (campaignActive) {
         const lockMessage = document.createElement('div');
         lockMessage.id = 'campaignLockMessage';
-        lockMessage.style.cssText = 'background: #1a3a3a; border: 1px solid #10b981; padding: 12px; border-radius: 6px; margin-bottom: 16px; color: #10b981; font-size: 13px; display: flex; align-items: center; gap: 8px;';
-        lockMessage.innerHTML = '<i class="fas fa-lock"></i> <strong>Email providers are locked during campaign.</strong> Stop or complete the campaign to change providers.';
+        lockMessage.className = 'callout callout-info';
+        lockMessage.innerHTML = '<i class="fas fa-lock"></i><p><strong>Providers are locked while a campaign runs.</strong> Pause or finish the campaign to change them.</p>';
         providersContainer.parentElement.insertBefore(lockMessage, providersContainer);
     }
 }
@@ -4756,7 +4756,7 @@ function restoreCampaignStateOnReload() {
         if (timerDisplay && campaignElapsedTime > 0) {
             const seconds = Math.floor(campaignElapsedTime / 1000);
             const milliseconds = Math.floor((campaignElapsedTime % 1000) / 100);
-            timerDisplay.textContent = `⏸️ ${seconds}.${milliseconds}s (paused)`;
+            timerDisplay.textContent = `${seconds}.${milliseconds}s · paused`;
         }
     }
     
@@ -4765,7 +4765,7 @@ function restoreCampaignStateOnReload() {
         if (startBtn) startBtn.style.display = 'inline-flex';
         if (pauseBtn) pauseBtn.style.display = 'none';
         if (campaignStatus) {
-            campaignStatus.textContent = `⏸️ Paused at row ${pausedRow}`;
+            campaignStatus.textContent = `Paused at row ${pausedRow}`;
             campaignStatus.className = 'campaign-status paused';
         }
     } else {
