@@ -3287,9 +3287,29 @@ function setupNotifications() {
     document.getElementById('modalOverlay')?.addEventListener('click', closeModal);
 }
 
+const TOAST_ICONS = {
+    success: 'fa-circle-check',
+    error: 'fa-circle-xmark',
+    warning: 'fa-triangle-exclamation',
+    info: 'fa-circle-info'
+};
+
+// Messages across the app start with an emoji; the toast shows an icon instead.
+function cleanToastText(message) {
+    return String(message ?? '').replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, '').trim();
+}
+
 function showNotification(message, type = 'info', duration = 3000) {
     const notif = document.getElementById('notification');
-    notif.textContent = message;
+    if (!notif) return;
+
+    const icon = document.createElement('i');
+    icon.className = `fas ${TOAST_ICONS[type] || TOAST_ICONS.info} toast-icon`;
+    icon.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.className = 'toast-text';
+    text.textContent = cleanToastText(message);
+    notif.replaceChildren(icon, text);
     
     // Use classList to avoid flickering - remove old type class and add new one
     notif.classList.remove('type-success', 'type-error', 'type-warning', 'type-info');
@@ -3298,8 +3318,9 @@ function showNotification(message, type = 'info', duration = 3000) {
     // Show the notification
     notif.classList.add('show');
     
-    // Hide after duration
-    setTimeout(() => {
+    // Hide after duration (a newer toast resets the timer)
+    clearTimeout(window.appNotificationTimeoutId);
+    window.appNotificationTimeoutId = setTimeout(() => {
         notif.classList.remove('show');
     }, duration);
 }
