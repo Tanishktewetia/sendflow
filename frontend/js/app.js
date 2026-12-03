@@ -1361,10 +1361,22 @@ function onCampaignComplete() {
         setCSVCompleted(parseInt(processingId));
         
         // Log activity
-        activityLog.add(`Campaign executed successfully: ${csvName} (${sent} sent, ${failed} failed) - CSV marked as completed`, 'success', 'check-circle');
-        
+        // Word the result by what actually happened: all sent, some failed, or none sent
+        const outcome = sent === 0 && failed > 0 ? 'error' : failed > 0 ? 'warning' : 'success';
+        const headline = outcome === 'error'
+            ? `Campaign finished with no emails sent: ${csvName}`
+            : outcome === 'warning'
+                ? `Campaign finished with failures: ${csvName}`
+                : `Campaign completed: ${csvName}`;
+        activityLog.add(`${headline} (${sent} sent, ${failed} failed)`, outcome === 'success' ? 'success' : 'error', outcome === 'success' ? 'check-circle' : 'exclamation-triangle');
+
         // Show toast notification
-        showNotification(`✅ Campaign executed successfully\n${csvName} has been processed`, 'success');
+        showNotification(
+            outcome === 'success'
+                ? `${csvName}: all ${sent} emails sent`
+                : `${csvName}: ${sent} sent, ${failed} failed. See Logs for the reason.`,
+            outcome
+        );
         
         endCSVLogging(parseInt(processingId));
         localStorage.removeItem('currentProcessingCSVId');
@@ -1385,7 +1397,9 @@ function onCampaignComplete() {
 
     document.getElementById('pauseBtn').style.display = 'none';
     document.getElementById('startBtn').style.display = 'inline-flex';
-    document.getElementById('campaignStatus').textContent = 'Campaign completed';
+    const completedStatus = document.getElementById('campaignStatus');
+    completedStatus.textContent = 'Campaign completed';
+    completedStatus.className = 'campaign-status';
     
     // Update button icons to idle state
     updateCampaignButtonIcons('idle');
@@ -1430,7 +1444,8 @@ function moveToNextCSVWithDialog() {
         document.getElementById('campaignStatus').textContent = '';
         updateCurrentRunningCSV();
         activityLog.add('All CSVs in queue have been processed', 'info', 'check-circle');
-        showNotification('✅ All CSVs in queue have been processed', 'success');
+        // No toast here: onCampaignComplete has just shown the run's result,
+        // and replacing it would hide failures.
     }
 }
 
