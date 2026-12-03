@@ -13,9 +13,12 @@ import java.util.UUID;
  * Supabase Storage REST API Service
  * 
  * CRITICAL RULES:
- * 1. Backend operations (upload/delete) MUST use FULL URL + Authorization Bearer token
- * 2. For PRIVATE buckets: Use SERVICE_ROLE key (has full access)
- * 3. For PUBLIC buckets: Use ANON key (has public access)
+ * 1. Backend operations (upload/download/delete) MUST use FULL URL and send BOTH
+ *    the "apikey" header and "Authorization: Bearer" with the same key
+ * 2. Use the Supabase secret key (format: sb_secret_...) from the SUPABASE_API_KEY
+ *    env var. It is not a JWT; Supabase requires it in the "apikey" header.
+ *    Legacy anon/service_role JWT keys are revoked and must not be used.
+ * 3. Never commit or log the key
  * 4. Store ONLY file paths in database: "avatar_img/{userId}/photo.jpg" (NOT URLs)
  * 5. Generate public URLs ONLY for display (if bucket is public)
  * 6. DO NOT store URLs in database
@@ -32,9 +35,8 @@ public class SupabaseStorageService {
     @Value("${supabase.storage.url:https://gksgsxkusmorkbtkjemh.supabase.co/storage/v1}")
     private String storageApiUrl;
     
-    // API key for backend operations
-    // For PRIVATE buckets: Use SERVICE_ROLE key (unrestricted access)
-    // For PUBLIC buckets: Use ANON key (public access)
+    // Supabase secret key (sb_secret_...) for backend operations, from SUPABASE_API_KEY.
+    // Sent in both the "apikey" and "Authorization: Bearer" headers.
     @Value("${supabase.api-key}")
     private String apiKey;
     
@@ -87,6 +89,7 @@ public class SupabaseStorageService {
                 .url(fullUrl)
                 .get()
                 .addHeader("Authorization", "Bearer " + apiKey)
+                .addHeader("apikey", apiKey)
                 .build();
 
         try (Response response = httpClient.newCall(request).execute()) {
@@ -113,7 +116,7 @@ public class SupabaseStorageService {
      * INTERNAL: Upload file via Supabase REST API
      * 
      * Endpoint: PUT https://gksgsxkusmorkbtkjemh.supabase.co/storage/v1/object/{bucket}/{filePath}
-     * Auth: Authorization: Bearer API_KEY (SERVICE_ROLE for private, ANON for public)
+     * Auth: apikey: SUPABASE_API_KEY + Authorization: Bearer SUPABASE_API_KEY (sb_secret_ key)
      * Feature: Overwrites file if path exists, creates file if doesn't exist
      */
     private void uploadToSupabase(String bucket, String filePath, byte[] data, String contentType) throws IOException {
@@ -126,15 +129,16 @@ public class SupabaseStorageService {
         Request request = new Request.Builder()
                 .url(fullUrl)
                 .put(body)
-                .addHeader("Authorization", "Bearer " + apiKey) // ✅ Required
+                .addHeader("Authorization", "Bearer " + apiKey)
+                .addHeader("apikey", apiKey) // ✅ Required
                 .addHeader("Content-Type", mediaType)
                 .build();
         
         try (Response response = httpClient.newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 String errorBody = response.body() != null ? response.body().string() : "Unknown";
-                log.error("Upload failed ({}) to {} using key starting with: {}... Error: {}", 
-                    response.code(), fullUrl, apiKey.substring(0, Math.min(20, apiKey.length())), errorBody);
+                log.error("Upload failed ({}) to {} using key type: {}. Error: {}",
+                    response.code(), fullUrl, apiKey.startsWith("sb_secret_") ? "sb_secret_" : "unrecognized format", errorBody);
                 throw new IOException("Upload failed: " + response.code() + " - " + errorBody);
             }
             log.info("✅ File uploaded: {} ({} bytes)", filePath, data.length);
@@ -148,7 +152,7 @@ public class SupabaseStorageService {
      * INTERNAL: Delete file via Supabase REST API
      * 
      * Endpoint: DELETE https://gksgsxkusmorkbtkjemh.supabase.co/storage/v1/object
-     * Auth: Authorization: Bearer API_KEY (SERVICE_ROLE for private, ANON for public)
+     * Auth: apikey: SUPABASE_API_KEY + Authorization: Bearer SUPABASE_API_KEY (sb_secret_ key)
      * Body: {"prefixes": ["bucket/filePath"]}
      */
     private void deleteFromSupabase(String bucket, String filePath) throws IOException {
@@ -161,7 +165,8 @@ public class SupabaseStorageService {
         Request request = new Request.Builder()
                 .url(fullUrl)
                 .delete() // DELETE method with empty body
-                .addHeader("Authorization", "Bearer " + apiKey) // ✅ Required
+                .addHeader("Authorization", "Bearer " + apiKey)
+                .addHeader("apikey", apiKey) // ✅ Required
                 .build();
         
         try (Response response = httpClient.newCall(request).execute()) {

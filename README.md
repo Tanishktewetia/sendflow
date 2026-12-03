@@ -117,7 +117,7 @@ If Render does not show a Java runtime option, use Docker.
 	- `DB_USERNAME`
 	- `DB_PASSWORD`
 	- `JWT_SECRET`
-	- `SUPABASE_API_KEY`
+	- `SUPABASE_API_KEY` (Supabase secret key, format `sb_secret_...`; the legacy anon/service_role JWT keys are revoked and will not work)
 	- `SUPABASE_S3_ACCESS_KEY`
 	- `SUPABASE_S3_SECRET_KEY`
 	- `RESEND_API_KEY`
