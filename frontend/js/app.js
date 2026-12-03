@@ -4247,13 +4247,13 @@ function displayEmailProviders(providers, selectedEmailProviderId) {
         // Add click handler to provider cards to set as default
         document.querySelectorAll('.provider-card').forEach(card => {
             card.addEventListener('click', (e) => {
-                // Don't trigger if clicking delete button
-                if (e.target.closest('.delete-btn')) {
+                // Don't trigger if clicking the edit or delete button
+                if (e.target.closest('.delete-btn, .edit-btn')) {
                     return;
                 }
-                // Find and click the radio button
+                // Find and click the radio button (nothing to do if it's already the default)
                 const radio = card.querySelector('input[name="defaultProvider"]');
-                if (radio && !radio.disabled) {
+                if (radio && !radio.disabled && !radio.checked) {
                     radio.checked = true;
                     radio.dispatchEvent(new Event('change', { bubbles: true }));
                 }
@@ -4422,6 +4422,10 @@ async function setDefaultProvider(e) {
     }
     
     const selectedProviderId = e.target.value;
+    // Already the default: nothing changes, so no request and no toast
+    if (String(localStorage.getItem('selectedEmailProvider')) === String(selectedProviderId)) {
+        return;
+    }
     const providers = JSON.parse(localStorage.getItem('emailProviders') || '[]');
     const selectedProvider = providers.find(p => String(p.id) === String(selectedProviderId));
     
@@ -4555,6 +4559,10 @@ function loadEmailSelectionPreferenceFromStorage() {
  * Save email selection preference to backend database
  */
 async function saveEmailSelectionPreferenceToBackend(preference) {
+    // Re-selecting the current option changes nothing: skip the request and the toast
+    if ((localStorage.getItem('emailSelectionPreference') || 'default') === preference) {
+        return;
+    }
     try {
         const token = getJwtToken();
         if (!token) {
