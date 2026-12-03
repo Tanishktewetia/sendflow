@@ -13,6 +13,7 @@ A full-stack bulk email campaign platform with CSV upload, queue-based execution
 ## Table of Contents
 - Overview
 - Features
+- Screenshots
 - Tech Stack
 - Project Structure
 - Prerequisites
@@ -38,6 +39,18 @@ SendFlow lets you upload recipient CSVs, create campaigns, select/verify provide
 - Dashboard stats (today and lifetime)
 - Provider verification and secure credential storage
 - Account/profile management and account deletion
+
+## Screenshots
+
+| Landing page | Sign in |
+| --- | --- |
+| ![Landing page](docs/screenshots/landing.png) | ![Sign in](docs/screenshots/sign-in.png) |
+
+| Dashboard, campaign running | Live runtime log |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Runtime log](docs/screenshots/logs.jpg) |
+
+Screenshots use demo data and `example.com` recipients.
 
 ## Tech Stack
 - Backend: Java 17, Spring Boot, Spring Security, JPA, Maven, Flyway
