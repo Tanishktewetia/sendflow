@@ -4,7 +4,8 @@ services:
     env: docker
     rootDir: backend
     plan: free
-    autoDeploy: true
+    region: singapore
+    autoDeployTrigger: checksPass
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/emails/health
     envVars:
